@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Module 4: Newton's Method | Optimization Crash Course</title>
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <header class="site-header">
+        <div class="container">
+            <div class="site-logo">📊 Optimization Theory</div>
+            <nav class="site-nav">
+                <a href="../index.html">← Home</a>
+                <a href="../index.html#lectures">Lectures</a>
+                <a href="../reference/quick-guide.html">Quick Reference</a>
+                <button id="theme-toggle" class="theme-toggle" onclick="toggleTheme()">🌙 Dark</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container-wide" style="margin-top: 2rem; display: grid; grid-template-columns: 250px 1fr; gap: 2rem;">
+        <aside class="toc">
+            <h3>Contents</h3>
+            <ul>
+                <li><a href="#overview">Overview</a></li>
+                <li><a href="#motivation">Motivation</a></li>
+                <li><a href="#algorithm">Newton's Method</a></li>
+                <li><a href="#descent">Descent Direction</a></li>
+                <li><a href="#levenberg">Levenberg-Marquardt</a></li>
+                <li><a href="#convergence">Convergence Analysis</a></li>
+                <li><a href="#applications">Applications</a></li>
+            </ul>
+            <div style="margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+                <button onclick="expandAllProofs()" class="btn btn-secondary"
+                    style="width: 100%; margin-bottom: 0.5rem; padding: 0.5rem;">Expand All</button>
+                <button onclick="collapseAllProofs()" class="btn btn-secondary"
+                    style="width: 100%; padding: 0.5rem;">Collapse All</button>
+            </div>
+        </aside>
+
+        <article>
+            <h1>Module 4: Newton's Method</h1>
+
+            <section id="overview">
+                <h2>Overview</h2>
+                <p>Gradient descent is simple and robust, but it can be slow. Newton's method offers dramatically faster
+                    convergence by using second-order information (the Hessian matrix) to take better steps toward the
+                    optimum.</p>
+
+                <div class="application-box">
+                    <div class="box-title">Why Newton's Method?</div>
+                    <p><strong>The speed advantage:</strong></p>
+                    <ul>
+                        <li><strong>Gradient Descent:</strong> $O(1/k)$ convergence rate (sublinear)</li>
+                        <li><strong>Newton's Method:</strong> Quadratic convergence rate near the solution!</li>
+                    </ul>
+                    <p>This means once you're close to the minimum, Newton's method doubles the number of correct digits
+                        at each iteration. This is <em>exponentially faster</em> than gradient descent!</p>
+                </div>
+
+                <h3>Learning Objectives</h3>
+                <ul>
+                    <li>Understand how Newton's method uses quadratic approximations</li>
+                    <li>Derive the Newton update rule</li>
+                    <li>Learn the Levenberg-Marquardt modification for stability</li>
+                    <li>Analyze quadratic convergence and when it applies</li>
+                    <li>Know when to use Newton vs gradient descent</li>
+                </ul>
+            </section>
+
+            <section id="motivation">
+                <h2>From Linear to Quadratic Approximation</h2>
+
+                <h3>Review: Gradient Descent Idea</h3>
+                <p>Gradient descent uses the <em>linear</em> (first-order Taylor) approximation:</p>
+                <p>$$f(x + d) \approx f(x) + \nabla f(x)^T d$$</p>
+                <p>We choose $d = -\alpha \nabla f(x)$ to minimize this linear approximation locally.</p>
+
+                <h3>Newton's Method Idea</h3>
+                <p>Newton's method uses the <em>quadratic</em> (second-order Taylor) approximation:</p>
+                <p>$$f(x + d) \approx f(x) + \nabla f(x)^T d + \frac{1}{2} d^T \nabla^2 f(x) d$$</p>
+                <p><strong>Key insight:</strong> Instead of taking a small step along the gradient, we <em>minimize</em>
+                    this quadratic approximation to find the optimal step!</p>
+
+                <div class="example-box">
+                    <div class="box-title">Geometric Intuition</div>
+                    <p>At each iteration:</p>
+                    <ol>
+                        <li>Approximate $f$ by a quadratic function near $x_k$</li>
+                        <li>Find the exact minimum of this quadratic (easy - just solve $\nabla q = 0$)</li>
+                        <li>Jump to that minimum</li>
+                    </ol>
+                    <p>If $f$ is actually quadratic, Newton's method finds the exact minimum in <strong>one
+                            step</strong>! For non-quadratic functions, we iterate.</p>
+                </div>
+            </section>
+
+            <section id="algorithm">
+                <h2>Newton's Method Algorithm</h2>
+
+                <div class="definition-box">
+                    <div class="box-title">Newton's Method Update Rule</div>
+                    <p>$$x_{k+1} = x_k - [\nabla^2 f(x_k)]^{-1} \nabla f(x_k)$$</p>
+                    <p>Or equivalently, solve the <strong>Newton system</strong>:</p>
+                    <p>$$\nabla^2 f(x_k) d_k = -\nabla f(x_k)$$</p>
+                    <p>and update: $x_{k+1} = x_k + d_k$</p>
+                </div>
+
+                <div class="collapsible">
+                    <div class="collapsible-header">
+                        <h4>Derivation of Newton's Update</h4>
+                        <span class="collapsible-icon">▼</span>
+                    </div>
+                    <div class="collapsible-content">
+                        <div class="collapsible-inner proof-box">
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 1: Write the Quadratic Approximation</div>
+                                <p>Near $x_k$, we approximate $f$ by:</p>
+                                <p>$$q(d) = f(x_k) + \nabla f(x_k)^T d + \frac{1}{2} d^T \nabla^2 f(x_k) d$$</p>
+                                <p>where $d$ is the step we want to take.</p>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 2: Find the Minimum of the Quadratic</div>
+                                <p>To minimize $q(d)$, we set $\nabla_d q(d) = 0$:</p>
+                                <p>$$\nabla_d q(d) = \nabla f(x_k) + \nabla^2 f(x_k) d = 0$$</p>
+
+                                <div class="proof-step-explanation">
+                                    <strong>Key detail:</strong> We used $\nabla_d [d^T A d] = 2Ad$ for symmetric matrix
+                                    $A = \nabla^2 f(x_k)$, and the factor of $1/2$ cancels.
+                                </div>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 3: Solve for the Newton Step</div>
+                                <p>Rearranging:</p>
+                                <p>$$\nabla^2 f(x_k) d = -\nabla f(x_k)$$</p>
+                                <p>If $\nabla^2 f(x_k)$ is invertible:</p>
+                                <p>$$d = -[\nabla^2 f(x_k)]^{-1} \nabla f(x_k)$$</p>
+                                <p>This is the <strong>Newton direction</strong>!</p>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 4: Update Rule</div>
+                                <p>Take the full Newton step:</p>
+                                <p>$$x_{k+1} = x_k + d = x_k - [\nabla^2 f(x_k)]^{-1} \nabla f(x_k)$$</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h3>Comparison with Gradient Descent</h3>
+                <table style="width: 100%; border-collapse: collapse; margin: 1.5rem 0;">
+                    <thead>
+                        <tr style="background: var(--bg-secondary); border-bottom: 2px solid var(--border);">
+                            <th style="padding: 1rem; text-align: left;"></th>
+                            <th style="padding: 1rem; text-align: left;">Gradient Descent</th>
+                            <th style="padding: 1rem; text-align: left;">Newton's Method</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: 1rem;"><strong>Update</strong></td>
+                            <td style="padding: 1rem;">$x_{k+1} = x_k - \alpha \nabla f(x_k)$</td>
+                            <td style="padding: 1rem;">$x_{k+1} = x_k - [\nabla^2 f(x_k)]^{-1} \nabla f(x_k)$</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: 1rem;"><strong>Step Size</strong></td>
+                            <td style="padding: 1rem;">Manual choice $\alpha > 0$</td>
+                            <td style="padding: 1rem;">Automatic (from Hessian)</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: 1rem;"><strong>Information Used</strong></td>
+                            <td style="padding: 1rem;">First-order (gradient)</td>
+                            <td style="padding: 1rem;">Second-order (gradient + Hessian)</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: 1rem;"><strong>Cost per Iteration</strong></td>
+                            <td style="padding: 1rem;">$O(n)$ (evaluate gradient)</td>
+                            <td style="padding: 1rem;">$O(n^3)$ (solve linear system)</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 1rem;"><strong>Convergence Rate</strong></td>
+                            <td style="padding: 1rem;">$O(1/k)$ (linear)</td>
+                            <td style="padding: 1rem;">Quadratic near solution</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <p><strong>Adaptive step size:</strong> Notice that Newton's method automatically adjusts the step size!
+                    When curvature is high (large $\nabla^2 f$), the inverse makes the step smaller. When curvature is
+                    low, the step is larger.</p>
+
+                <div class="example-box">
+                    <div class="box-title">Example: Newton on a Quadratic</div>
+                    <p><strong>Problem:</strong> Minimize $f(x) = \frac{1}{2}x^T Q x - b^T x$ where $Q \succ 0$.</p>
+
+                    <p><strong>Solution:</strong></p>
+                    <ul>
+                        <li>$\nabla f(x) = Qx - b$</li>
+                        <li>$\nabla^2 f(x) = Q$</li>
+                    </ul>
+
+                    <p>Newton's update:</p>
+                    <p>$$x_{k+1} = x_k - Q^{-1}(Qx_k - b) = x_k - x_k + Q^{-1}b = Q^{-1}b$$</p>
+
+                    <p><strong>Conclusion:</strong> Converges to the exact minimum $x^* = Q^{-1}b$ in <strong>one
+                            step</strong>, regardless of starting point!</p>
+                </div>
+            </section>
+
+            <section id="descent">
+                <h2>Newton Direction as a Descent Direction</h2>
+
+                <p>For Newton's method to decrease the function value, we need the Newton direction $d = -[\nabla^2
+                    f(x)]^{-1} \nabla f(x)$ to be a <em>descent direction</em>.</p>
+
+                <div class="theorem-box">
+                    <div class="box-title">Theorem: Newton Direction is Descent Direction</div>
+                    <p>If $\nabla^2 f(x) \succ 0$ (positive definite), then the Newton direction $d = -[\nabla^2
+                        f(x)]^{-1} \nabla f(x)$ is a descent direction, meaning:</p>
+                    <p>$$\nabla f(x)^T d < 0$$</p>
+                </div>
+
+                <div class="collapsible">
+                    <div class="collapsible-header">
+                        <h4>Proof: Newton Direction is Descent</h4>
+                        <span class="collapsible-icon">▼</span>
+                    </div>
+                    <div class="collapsible-content">
+                        <div class="collapsible-inner proof-box">
+                            <div class="proof-step">
+                                <div class="proof-step-title">Compute the Directional Derivative</div>
+                                <p>The directional derivative in direction $d$ is:</p>
+                                <p>$$\nabla f(x)^T d = \nabla f(x)^T \left( -[\nabla^2 f(x)]^{-1} \nabla f(x) \right)$$
+                                </p>
+                                <p>$$= -\nabla f(x)^T [\nabla^2 f(x)]^{-1} \nabla f(x)$$</p>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Use Positive Definiteness</div>
+                                <p>Let $H = \nabla^2 f(x)$. Since $H \succ 0$, we know $H^{-1} \succ 0$ as well.</p>
+                                <p>Therefore, for any non-zero vector $v$:</p>
+                                <p>$$v^T H^{-1} v > 0$$</p>
+
+                                <div class="proof-step-explanation">
+                                    <strong>Why $H^{-1} \succ 0$?</strong> If $H \succ 0$ with eigenvalues $\lambda_i >
+                                    0$, then $H^{-1}$ has eigenvalues $1/\lambda_i > 0$, so $H^{-1} \succ 0$.
+                                </div>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Conclude</div>
+                                <p>Taking $v = \nabla f(x)$ (assuming $\nabla f(x) \neq 0$):</p>
+                                <p>$$\nabla f(x)^T [\nabla^2 f(x)]^{-1} \nabla f(x) > 0$$</p>
+                                <p>Therefore:</p>
+                                <p>$$\nabla f(x)^T d = -\nabla f(x)^T [\nabla^2 f(x)]^{-1} \nabla f(x) < 0$$</p>
+                                        <p>This confirms $d$ is a descent direction! ∎</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <p><strong>Caution:</strong> If $\nabla^2 f(x)$ is not positive definite, the Newton direction might not
+                    be a descent direction! This can happen far from the minimum. We need modifications to handle this
+                    case.</p>
+            </section>
+
+            <section id="levenberg">
+                <h2>Levenberg-Marquardt Modification</h2>
+
+                <h3>The Problem</h3>
+                <p>Pure Newton's method has issues:</p>
+                <ul>
+                    <li>Hessian might not be positive definite far from the solution</li>
+                    <li>Can take bad steps or fail to converge from poor initial points</li>
+                    <li>Hessian might be nearly singular (ill-conditioned)</li>
+                </ul>
+
+                <div class="definition-box">
+                    <div class="box-title">Levenberg-Marquardt (LM) Modification</div>
+                    <p>Instead of solving:</p>
+                    <p>$$\nabla^2 f(x_k) d = -\nabla f(x_k)$$</p>
+                    <p>Solve the modified system:</p>
+                    <p>$$[\nabla^2 f(x_k) + \mu_k I] d = -\nabla f(x_k)$$</p>
+                    <p>where $\mu_k > 0$ is an adaptive parameter.</p>
+                </div>
+
+                <h3>How LM Works</h3>
+                <div class="application-box">
+                    <div class="box-title">Behavior of LM Modification</div>
+
+                    <p><strong>When $\mu_k \to 0$ (small):</strong></p>
+                    <ul>
+                        <li>$[\nabla^2 f + \mu I] \approx \nabla^2 f$</li>
+                        <li>Behaves like <strong>Newton's method</strong></li>
+                        <li>Fast quadratic convergence</li>
+                        <li>Used when close to the solution</li>
+                    </ul>
+
+                    <p><strong>When $\mu_k$ is large:</strong></p>
+                    <ul>
+                        <li>$[\nabla^2 f + \mu I] \approx \mu I$</li>
+                        <li>$d \approx -\frac{1}{\mu}\nabla f$</li>
+                        <li>Behaves like <strong>gradient descent</strong> with step size $1/\mu$</li>
+                        <li>Stable and robust</li>
+                        <li>Used when far from the solution</li>
+                    </ul>
+
+                    <p><strong>Advantage:</strong> LM automatically interpolates between gradient descent (safe, slow)
+                        and Newton (fast, but risky)!</p>
+                </div>
+
+                <div class="theorem-box">
+                    <div class="box-title">Property: LM Direction is Always Descent</div>
+                    <p>For any $\mu > 0$, the matrix $\nabla^2 f(x) + \mu I \succ \mu I \succ 0$ is positive definite
+                        (even if $\nabla^2 f(x)$ is not!), so the LM direction is always a descent direction.</p>
+                </div>
+
+                <h3>Choosing $\mu_k$</h3>
+                <p>Common strategies:</p>
+                <ul>
+                    <li><strong>Trust region methods:</strong> Adjust $\mu_k$ based on how well the quadratic model
+                        predicts the actual decrease</li>
+                    <li><strong>Damped Newton:</strong> Start with large $\mu_k$, decrease as we approach the solution
+                    </li>
+                    <li><strong>Adaptive:</strong> Increase $\mu_k$ if iteration doesn't decrease $f$, decrease if it
+                        does</li>
+                </ul>
+            </section>
+
+            <section id="convergence">
+                <h2>Convergence Analysis</h2>
+
+                <div class="theorem-box">
+                    <div class="box-title">Theorem: Quadratic Convergence of Newton's Method</div>
+                    <p><strong>Assumptions:</strong></p>
+                    <ol>
+                        <li>$f$ is twice continuously differentiable</li>
+                        <li>$x^*$ is a local minimizer with $\nabla f(x^*) = 0$ and $\nabla^2 f(x^*) \succ 0$</li>
+                        <li>$\nabla^2 f$ is Lipschitz continuous near $x^*$</li>
+                    </ol>
+
+                    <p><strong>Conclusion:</strong> If $x_0$ is sufficiently close to $x^*$, then Newton's method
+                        converges to $x^*$ with <strong>quadratic convergence rate</strong>:</p>
+                    <p>$$\|x_{k+1} - x^*\| \leq C \|x_k - x^*\|^2$$</p>
+                    <p>for some constant $C > 0$.</p>
+                </div>
+
+                <h3>What is Quadratic Convergence?</h3>
+                <p>Quadratic convergence means the error <em>squares</em> at each iteration. This is
+                    <strong>exponentially fast</strong>!</p>
+
+                <div class="example-box">
+                    <div class="box-title">Example: Quadratic Convergence in Action</div>
+                    <p>Suppose $\|x_0 - x^*\| = 0.1$ and $C = 1$:</p>
+                    <ul>
+                        <li>After 1 iteration: $\|x_1 - x^*\| \leq (0.1)^2 = 0.01$</li>
+                        <li>After 2 iterations: $\|x_2 - x^*\| \leq (0.01)^2 = 0.0001$</li>
+                        <li>After 3 iterations: $\|x_3 - x^*\| \leq (0.0001)^2 = 10^{-8}$</li>
+                        <li>After 4 iterations: $\|x_4 - x^*\| \leq (10^{-8})^2 = 10^{-16}$</li>
+                    </ul>
+                    <p><strong>Just 4 iterations to reach machine precision!</strong> Compare this to gradient descent's
+                        $O(1/k)$ rate.</p>
+                </div>
+
+                <div class="collapsible">
+                    <div class="collapsible-header">
+                        <h4>Proof Sketch: Quadratic Convergence</h4>
+                        <span class="collapsible-icon">▼</span>
+                    </div>
+                    <div class="collapsible-content">
+                        <div class="collapsible-inner proof-box">
+                            <p><strong>Main idea:</strong> Use Taylor expansion to relate the error at step $k+1$ to the
+                                error at step $k$.</p>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 1: Expand Gradient at $x^*$</div>
+                                <p>By Taylor's theorem:</p>
+                                <p>$$\nabla f(x_k) = \nabla f(x^*) + \nabla^2 f(x^*)(x_k - x^*) + O(\|x_k - x^*\|^2)$$
+                                </p>
+                                <p>Since $\nabla f(x^*) = 0$:</p>
+                                <p>$$\nabla f(x_k) = \nabla^2 f(x^*)(x_k - x^*) + O(\|x_k - x^*\|^2)$$</p>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 2: Expand Hessian at $x^*$</div>
+                                <p>Similarly:</p>
+                                <p>$$\nabla^2 f(x_k) = \nabla^2 f(x^*) + O(\|x_k - x^*\|)$$</p>
+                                <p>For $x_k$ close to $x^*$, $\nabla^2 f(x_k)$ is invertible (since $\nabla^2 f(x^*)
+                                    \succ 0$).</p>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 3: Analyze Newton Step</div>
+                                <p>The Newton update is:</p>
+                                <p>$$x_{k+1} = x_k - [\nabla^2 f(x_k)]^{-1} \nabla f(x_k)$$</p>
+                                <p>Subtracting $x^*$ from both sides:</p>
+                                <p>$$x_{k+1} - x^* = x_k - x^* - [\nabla^2 f(x_k)]^{-1} \nabla f(x_k)$$</p>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 4: Substitute Taylor Expansions</div>
+                                <p>Using the expansions from steps 1 and 2:</p>
+                                <p>$$x_{k+1} - x^* \approx x_k - x^* - [\nabla^2 f(x^*)]^{-1} \nabla^2 f(x^*)(x_k - x^*)
+                                    + O(\|x_k - x^*\|^2)$$</p>
+                                <p>$$= x_k - x^* - (x_k - x^*) + O(\|x_k - x^*\|^2)$$</p>
+                                <p>$$= O(\|x_k - x^*\|^2)$$</p>
+
+                                <div class="proof-step-explanation">
+                                    <strong>Key insight:</strong> The linear term $[\nabla^2 f(x^*)]^{-1} \nabla^2
+                                    f(x^*)(x_k - x^*) = (x_k - x^*)$ cancels! Only the quadratic term remains, giving
+                                    quadratic convergence.
+                                </div>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 5: Conclusion</div>
+                                <p>More carefully:</p>
+                                <p>$$\|x_{k+1} - x^*\| \leq C \|x_k - x^*\|^2$$</p>
+                                <p>for some constant $C$ depending on $\|\nabla^2 f(x^*)\|$ and the Lipschitz constant
+                                    of $\nabla^2 f$. ∎</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h3>Local vs Global Convergence</h3>
+                <p><strong>Important caveat:</strong> Quadratic convergence requires starting <em>close to the
+                        solution</em>! Far from the minimum:</p>
+                <ul>
+                    <li>Newton's method may not converge</li>
+                    <li>May converge to a saddle point or local maximum</li>
+                    <li>Hessian may not be positive definite</li>
+                </ul>
+                <p><strong>Practical strategy:</strong> Use gradient descent (or LM modification) initially to get
+                    close, then switch to pure Newton for final rapid convergence.</p>
+            </section>
+
+            <section id="applications">
+                <h2>Practical Applications</h2>
+
+                <div class="application-box">
+                    <div class="box-title">Application 1: Nonlinear Least Squares</div>
+                    <p><strong>Problem:</strong> Given data $(t_i, y_i)$ and model $\hat{y}(t; x) = g(t, x)$, minimize:
+                    </p>
+                    <p>$$f(x) = \frac{1}{2}\sum_{i=1}^m [y_i - g(t_i, x)]^2$$</p>
+
+                    <p><strong>Gauss-Newton Method:</strong> Approximate the Hessian using only first derivatives of
+                        $g$:</p>
+                    <p>$$\nabla^2 f(x) \approx J(x)^T J(x)$$</p>
+                    <p>where $J(x)$ is the Jacobian of the residual vector.</p>
+
+                    <p><strong>Why useful:</strong> Avoids computing second derivatives, and $J^T J$ is automatically
+                        positive semidefinite!</p>
+                </div>
+
+                <div class="application-box">
+                    <div class="box-title">Application 2: Logistic Regression</div>
+                    <p><strong>Problem:</strong> Maximize log-likelihood for binary classification:</p>
+                    <p>$$\ell(w) = \sum_{i=1}^n \left[ y_i \log \sigma(w^T x_i) + (1-y_i) \log(1-\sigma(w^T x_i))
+                        \right]$$</p>
+                    <p>where $\sigma(z) = 1/(1 + e^{-z})$.</p>
+
+                    <p><strong>Solution:</strong> The Hessian is always negative definite, so pure Newton converges
+                        globally! This is called <strong>Iteratively Reweighted Least Squares (IRLS)</strong>.</p>
+                </div>
+
+                <div class="application-box">
+                    <div class="box-title">Application 3: Interior Point Methods</div>
+                    <p>Modern linear and convex programming solvers use Newton's method at their core:</p>
+                    <ul>
+                        <li>Solve constrained optimization by barrier/penalty methods</li>
+                        <li>Each barrier sub-problem solved with Newton</li>
+                        <li>Can solve very large-scale problems efficiently</li>
+                    </ul>
+                </div>
+
+                <h3>When to Use Newton vs Gradient Descent</h3>
+                <table style="width: 100%; border-collapse: collapse; margin: 1.5rem 0;">
+                    <thead>
+                        <tr style="background: var(--bg-secondary); border-bottom: 2px solid var(--border);">
+                            <th style="padding: 1rem; text-align: left;">Scenario</th>
+                            <th style="padding: 1rem; text-align: left;">Best Choice</th>
+                            <th style="padding: 1rem; text-align: left;">Reason</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: 1rem;">High dimension ($n > 10000$)</td>
+                            <td style="padding: 1rem;">Gradient Descent</td>
+                            <td style="padding: 1rem;">$O(n^3)$ cost for Newton is prohibitive</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: 1rem;">Low/medium dimension ($n < 1000$)</td>
+                            <td style="padding: 1rem;">Newton or Quasi-Newton</td>
+                            <td style="padding: 1rem;">Quadratic convergence wins</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: 1rem;">Poor initialization</td>
+                            <td style="padding: 1rem;">Gradient Descent or LM</td>
+                            <td style="padding: 1rem;">More robust from far away</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: 1rem;">Near solution</td>
+                            <td style="padding: 1rem;">Newton</td>
+                            <td style="padding: 1rem;">Very fast final convergence</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 1rem;">Sparse Hessian</td>
+                            <td style="padding: 1rem;">Newton (with sparse solvers)</td>
+                            <td style="padding: 1rem;">Can exploit structure</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <div
+                style="margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--border); display: flex; justify-content: space-between;">
+                <a href="03-stochastic-steepest.html" class="btn btn-secondary">← Module 3</a>
+                <a href="05-conjugate-gradient.html" class="btn btn-primary">Next: Conjugate Gradient →</a>
+            </div>
+        </article>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p>Optimization Theory Crash Course | Module 4</p>
+            <p><button onclick="scrollToTop()"
+                    style="background: none; border: none; color: var(--primary); cursor: pointer; text-decoration: underline;">↑
+                    Back to Top</button></p>
+        </div>
+    </footer>
+
+    <script src="../script.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: "$$", right: "$$", display: true },
+                    { left: "$", right: "$", display: false }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+</body>
+
+</html>

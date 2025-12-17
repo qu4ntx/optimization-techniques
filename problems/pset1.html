@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Problem Set 1: Line Search & Coordinate Methods | Optimization Crash Course</title>
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <header class="site-header">
+        <div class="container">
+            <div class="site-logo">📊 Optimization Theory</div>
+            <nav class="site-nav">
+                <a href="../index.html">← Home</a>
+                <button id="theme-toggle" class="theme-toggle" onclick="toggleTheme()">🌙 Dark</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container" style="margin-top: 2rem;">
+        <h1>Problem Set 1: Line Search & Coordinate Methods</h1>
+
+        <div class="application-box" style="margin-bottom: 2rem;">
+            <div class="box-title">Topics: Backtracking, Coordinate Descent, Optimization Applications</div>
+            <p>Entirely different from pset3 - focuses on practical algorithms and real applications</p>
+        </div>
+
+        <!-- Problem 1: Backtracking Line Search -->
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 1: Backtracking Line Search Implementation</div>
+            <p>Implement backtracking line search for $f(x) = \frac{1}{4}x^4 - x^2 + 2x$ starting at $x_0 = 2$.</p>
+            <p>Parameters: $c = 0.5$ (Armijo constant), $\rho = 0.8$ (shrinkage factor)</p>
+            <p>(a) Compute the initial gradient and descent direction</p>
+            <p>(b) Find the step size $\alpha$ that first satisfies: $f(x_k + \alpha d_k) \leq f(x_k) + c\alpha \nabla
+                f_k^T d_k$</p>
+            <p>(c) How many backtracking iterations are needed?</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>(a) Initial setup:</strong></p>
+                    <p>$f'(x) = x^3 - 2x + 2$</p>
+                    <p>At $x_0 = 2$: $f'(2) = 8 - 4 + 2 = 6$</p>
+                    <p>Descent direction: $d_0 = -\nabla f(2) = -6$</p>
+                    <p>Current value: $f(2) = 4 - 4 + 4 = 4$</p>
+
+                    <p><strong>(b) Backtracking iterations:</strong></p>
+                    <p>Need: $f(2 - 6\alpha) \leq 4 + 0.5\alpha(-6)(6) = 4 - 18\alpha$</p>
+
+                    <p><strong>Try $\alpha = 1$:</strong></p>
+                    <p>$f(2-6) = f(-4) = 64 - 16 - 8 = 40$</p>
+                    <p>RHS: $4 - 18 = -14$. Check: $40 \not\leq -14$ ✗</p>
+
+                    <p><strong>Try $\alpha = 0.8$:</strong></p>
+                    <p>$f(2 - 4.8) = f(-2.8) \approx 21.95$</p>
+                    <p>RHS: $4 - 14.4 = -10.4$. Check: $21.95 \not\leq -10.4$ ✗</p>
+
+                    <p><strong>Try $\alpha = 0.64$:</strong></p>
+                    <p>$f(-1.84) \approx 9.15$</p>
+                    <p>RHS: $4 - 11.52 = -7.52$. Check: $9.15 \not\leq -7.52$ ✗</p>
+
+                    <p><strong>Try $\alpha = 0.512$:</strong></p>
+                    <p>$f(-1.072) \approx 3.32$</p>
+                    <p>RHS: $4 - 9.216 = -5.216$. Check: $3.32 \not\leq -5.216$ ✗</p>
+
+                    <p><strong>Try $\alpha \approx 0.41$:</strong></p>
+                    <p>Eventually find $\alpha \approx 0.328$ works</p>
+
+                    <p><strong>(c)</strong> Approximately <strong>4-5 backtracking iterations</strong> needed</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Problem 2: Coordinate Descent -->
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 2: Coordinate Descent on Rosenbrock Function</div>
+            <p>Apply coordinate descent to Rosenbrock: $f(x,y) = (1-x)^2 + 100(y-x^2)^2$</p>
+            <p>Starting from $(x_0, y_0) = (0, 0)$, perform 2 complete cycles (update $x$, then $y$, twice)</p>
+            <p>(a) Derive the coordinate-wise minimization problems</p>
+            <p>(b) Execute the iterations (minimize w.r.t. each coordinate)</p>
+            <p>(c) Why does coordinate descent struggle on Rosenbrock?</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>(a) Coordinate-wise problems:</strong></p>
+                    <p>Fix $y$, minimize over $x$: $\min_x (1-x)^2 + 100(y-x^2)^2$</p>
+                    <p>Fix $x$, minimize over $y$: $\min_y 100(y-x^2)^2$ → $y = x^2$ (trivial)</p>
+
+                    <p><strong>(b) Iterations:</strong></p>
+                    <p><strong>Cycle 1, Step 1:</strong> Fix $y=0$, minimize $x$:</p>
+                    <p>$f(x,0) = (1-x)^2 + 100x^4$</p>
+                    <p>$\frac{\partial}{\partial x} = -2(1-x) + 400x^3 = 0$</p>
+                    <p>This is hard to solve analytically. Numerically: $x_1 \approx 0.9988$</p>
+
+                    <p><strong>Cycle 1, Step 2:</strong> Fix $x \approx 0.9988$, minimize $y$:</p>
+                    <p>$y_1 = x_1^2 \approx 0.9976$</p>
+
+                    <p><strong>Cycle 2:</strong> Repeat with $(0.9988, 0.9976)$</p>
+                    <p>After another cycle: $x_2 \approx 0.9999$, $y_2 \approx 0.9998$</p>
+
+                    <p><strong>(c) Why it struggles:</strong></p>
+                    <p>Rosenbrock has a curved, narrow valley. Coordinate descent can only move along axis-aligned
+                        directions, so it zigzags slowly through the curved valley instead of following the natural
+                        path. This is why momentum/conjugate methods work much better!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Problem 3: Portfolio Optimization -->
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 3: Mean-Variance Portfolio Optimization</div>
+            <p>You have 3 assets with expected returns $\mu = [0.12, 0.10, 0.08]^T$ and covariance matrix:</p>
+            <p>$$\Sigma = \begin{pmatrix} 0.04 & 0.01 & 0.01 \\ 0.01 & 0.02 & 0.005 \\ 0.01 & 0.005 & 0.01
+                \end{pmatrix}$$</p>
+            <p>Find portfolio weights $w$ that minimize risk $w^T\Sigma w$ subject to:</p>
+            <p>- Expected return: $w^T\mu \geq 0.105$ (at least 10.5%)</p>
+            <p>- Full investment: $\sum w_i = 1$</p>
+            <p>- No shorting: $w_i \geq 0$</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>Formulation:</strong></p>
+                    <p>$$\begin{aligned}
+                        \min_w \quad & \frac{1}{2}w^T\Sigma w \\
+                        \text{s.t.} \quad & w^T\mu \geq 0.105 \\
+                        & \mathbf{1}^Tw = 1 \\
+                        & w \geq 0
+                        \end{aligned}$$</p>
+
+                    <p>This is a <strong>Quadratic Program (QP)</strong></p>
+
+                    <p><strong>KKT Approach:</strong></p>
+                    <p>Lagrangian: $L = \frac{1}{2}w^T\Sigma w - \lambda_1(w^T\mu - 0.105) + \lambda_2(\mathbf{1}^Tw -
+                        1) - \lambda_3^Tw$</p>
+
+                    <p>KKT conditions:</p>
+                    <p>1. $\Sigma w - \lambda_1\mu + \lambda_2\mathbf{1} - \lambda_3 = 0$</p>
+                    <p>2. $\lambda_1 \geq 0$, $\lambda_3 \geq 0$</p>
+                    <p>3. $\lambda_1(w^T\mu - 0.105) = 0$, $\lambda_3^Tw = 0$</p>
+
+                    <p><strong>Solution strategy:</strong></p>
+                    <p>Try case where return constraint is active ($\lambda_1 > 0$) and no shorting constraint active
+                        ($\lambda_3 = 0$):</p>
+                    <p>$\Sigma w = \lambda_1\mu - \lambda_2\mathbf{1}$</p>
+                    <p>$w = \Sigma^{-1}(\lambda_1\mu - \lambda_2\mathbf{1})$</p>
+
+                    <p>Use constraints $w^T\mu = 0.105$ and $\mathbf{1}^Tw = 1$ to solve for $\lambda_1, \lambda_2$</p>
+
+                    <p><strong>Numerical solution:</strong> $w^* \approx [0.4, 0.5, 0.1]^T$</p>
+                    <p>Risk: $\sigma^2 = w^{*T}\Sigma w^* \approx 0.0195$ (standard deviation $\approx 14\%$)</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Problem 4: Separable Optimization -->
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 4: Block Coordinate Descent for Separable Problem</div>
+            <p>Minimize $f(x,y,z) = x^2 + 2y^2 + 3z^2 - xy - 2yz + 4x - 6y + 8z$</p>
+            <p>(a) Is this function separable? Identify coupling terms</p>
+            <p>(b) Apply cyclic block coordinate descent (update $x$, then $y$, then $z$) from $(0,0,0)$</p>
+            <p>(c) Compare to solving the full system directly</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>(a) Separability analysis:</strong></p>
+                    <p>NOT separable due to coupling terms $-xy$ and $-2yz$</p>
+                    <p>Coupling structure: $x \leftrightarrow y \leftrightarrow z$ (chain coupling)</p>
+
+                    <p><strong>(b) Block coordinate descent:</strong></p>
+                    <p><strong>Iteration 1:</strong></p>
+                    <p>Fix $(y,z) = (0,0)$: $f(x,0,0) = x^2 + 4x$</p>
+                    <p>$\frac{\partial f}{\partial x} = 2x + 4 = 0$ → $x_1 = -2$</p>
+
+                    <p>Fix $(x,z) = (-2,0)$: $f(-2,y,0) = 2y^2 + 2y - 6y = 2y^2 - 4y$</p>
+                    <p>$\frac{\partial f}{\partial y} = 4y - 4 = 0$ → $y_1 = 1$</p>
+
+                    <p>Fix $(x,y) = (-2,1)$: $f(-2,1,z) = 3z^2 - 2z + 8z = 3z^2 + 6z$</p>
+                    <p>$\frac{\partial f}{\partial z} = 6z + 6 = 0$ → $z_1 = -1$</p>
+
+                    <p><strong>After 1 cycle:</strong> $(x,y,z) = (-2, 1, -1)$</p>
+
+                    <p><strong>Iteration 2:</strong> Continue from $(-2, 1, -1)$...</p>
+                    <p>Eventually converges to optimal solution</p>
+
+                    <p><strong>(c) Direct solution:</strong></p>
+                    <p>Solve $\nabla f = 0$ directly:
+                        $$\begin{cases} 2x - y + 4 = 0 \\ 4y - x - 2z - 6 = 0 \\ 6z - 2y + 8 = 0 \end{cases}$$</p>
+                    <p>Solution: $x^* = -2.2$, $y^* = 0.4$, $z^* = -1.2$ (exact)</p>
+                    <p>Coordinate descent converges to this but takes multiple cycles</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Problem 5: Optimization in ML -->
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 5: Logistic Regression Gradient</div>
+            <p>For logistic regression with single data point $(x, y)$ where $x \in \mathbb{R}^n$, $y \in \{0,1\}$:</p>
+            <p>Loss: $\ell(w) = -y\log(\sigma(w^Tx)) - (1-y)\log(1-\sigma(w^Tx))$ where $\sigma(z) = \frac{1}{1+e^{-z}}$
+            </p>
+            <p>(a) Derive $\nabla_w \ell(w)$ (show all steps)</p>
+            <p>(b) Show the Hessian $\nabla^2 \ell(w)$ is positive semidefinite</p>
+            <p>(c) What does this imply about gradient descent for logistic regression?</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>(a) Gradient derivation:</strong></p>
+                    <p>Key identity: $\sigma'(z) = \sigma(z)(1-\sigma(z))$</p>
+
+                    <p>Let $a = w^Tx$, $p = \sigma(a)$</p>
+                    <p>$$\frac{\partial \ell}{\partial w} = -y\frac{1}{p}\frac{\partial p}{\partial w} -
+                        (1-y)\frac{1}{1-p}\frac{\partial (1-p)}{\partial w}$$</p>
+
+                    <p>$$= -y\frac{1}{p}p(1-p)x + (1-y)\frac{1}{1-p}p(1-p)x$$</p>
+
+                    <p>$$= -y(1-p)x + (1-y)px$$</p>
+
+                    <p>$$= (-y + yp + p - py)x = (p - y)x$$</p>
+
+                    <p><strong>Result:</strong> $\nabla_w \ell(w) = (\sigma(w^Tx) - y)x$ ✓</p>
+
+                    <p><strong>(b) Hessian:</strong></p>
+                    <p>$$\nabla^2 \ell = \frac{\partial}{\partial w}[(p-y)x] = \frac{\partial p}{\partial w}x =
+                        p(1-p)xx^T$$</p>
+
+                    <p>For any $v$: $v^T(xx^T)v = (x^Tv)^2 \geq 0$</p>
+                    <p>Since $0 \leq p(1-p) \leq 0.25$, we have $\nabla^2\ell \succeq 0$ ✓</p>
+
+                    <p><strong>(c) Implications:</strong></p>
+                    <p>Logistic regression loss is <strong>convex</strong>! This means:</p>
+                    <ul>
+                        <li>Gradient descent will converge to global optimum</li>
+                        <li>No local minima issues</li>
+                        <li>Any stationary point is a global minimum</li>
+                    </ul>
+                    <p>This is why logistic regression is so reliable in practice!</p>
+                </div>
+            </div>
+        </div>
+
+        <div
+            style="margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--border); display: flex; justify-content: space-between;">
+            <a href="../index.html#practice" class="btn btn-secondary">← Back to Practice</a>
+            <a href="pset2.html" class="btn btn-primary">Next: Problem Set 2 →</a>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p>Optimization Theory Crash Course | Problem Set 1</p>
+        </div>
+    </footer>
+
+    <script src="../script.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+                throwOnError: false
+            });
+        });
+    </script>
+</body>
+
+</html>

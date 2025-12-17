@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Module 0: Linear Algebra Background | Optimization Crash Course</title>
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="../styles.css">
+
+    <!-- KaTeX for LaTeX rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="site-header">
+        <div class="container">
+            <div class="site-logo">📊 Optimization Theory</div>
+            <nav class="site-nav">
+                <a href="../index.html">← Home</a>
+                <a href="../index.html#lectures">Lectures</a>
+                <a href="../reference/quick-guide.html">Quick Reference</a>
+                <button id="theme-toggle" class="theme-toggle" onclick="toggleTheme()">🌙 Dark</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container-wide" style="margin-top: 2rem; display: grid; grid-template-columns: 250px 1fr; gap: 2rem;">
+        <!-- Table of Contents Sidebar -->
+        <aside class="toc">
+            <h3>Contents</h3>
+            <ul>
+                <li><a href="#overview">Overview</a></li>
+                <li><a href="#vectors">Vectors & Norms</a></li>
+                <li><a href="#matrices">Matrices & Properties</a></li>
+                <li><a href="#eigenvalues">Eigenvalues & Eigenvectors</a></li>
+                <li><a href="#definiteness">Matrix Definiteness</a></li>
+                <li><a href="#advanced-linalg">Advanced Linear Algebra</a></li>
+                <li><a href="#gradient">Gradient</a></li>
+                <li><a href="#jacobian">Jacobian Matrix</a></li>
+                <li><a href="#hessian">Hessian Matrix</a></li>
+                <li><a href="#taylor">Taylor Approximations</a></li>
+                <li><a href="#real-analysis">Real Analysis</a></li>
+                <li><a href="#examples">Worked Examples</a></li>
+            </ul>
+            <div style="margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+                <button onclick="expandAllProofs()" class="btn btn-secondary"
+                    style="width: 100%; margin-bottom: 0.5rem; padding: 0.5rem;">Expand All</button>
+                <button onclick="collapseAllProofs()" class="btn btn-secondary"
+                    style="width: 100%; padding: 0.5rem;">Collapse All</button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <article>
+            <h1>Module 0: Linear Algebra Background</h1>
+
+            <!-- Overview -->
+            <section id="overview">
+                <h2>Overview</h2>
+                <p>This module covers the essential linear algebra concepts you'll need throughout the optimization
+                    course. Think of it as your mathematical toolkit—everything from vectors and matrices to gradients
+                    and Hessians!</p>
+
+                <div class="application-box">
+                    <div class="box-title">Why This Matters for Optimization</div>
+                    <ul>
+                        <li><strong>Gradient:</strong> Tells us which direction to move to minimize a function</li>
+                        <li><strong>Hessian:</strong> Describes curvature; helps us understand convergence rates</li>
+                        <li><strong>Matrix properties:</strong> Determine whether problems are well-conditioned</li>
+                        <li><strong>Eigenvalues:</strong> Critical for analyzing algorithm behavior</li>
+                    </ul>
+                </div>
+
+                <h3>Learning Objectives</h3>
+                <p>By the end of this module, you will be able to:</p>
+                <ul>
+                    <li>Compute gradients, Jacobians, and Hessians of multivariable functions</li>
+                    <li>Understand matrix definiteness and test for it using eigenvalues</li>
+                    <li>Apply Taylor series approximations for optimization analysis</li>
+                    <li>Interpret geometric meaning of these concepts</li>
+                </ul>
+            </section>
+
+            <!-- Vectors & Norms -->
+            <section id="vectors">
+                <h2>Vectors & Norms</h2>
+
+                <h3>Vector Notation</h3>
+                <p>We denote vectors as column vectors in $\mathbb{R}^n$:</p>
+                <p>$$x = \begin{pmatrix} x_1 \\ x_2 \\ \vdots \\ x_n \end{pmatrix} \in \mathbb{R}^n$$</p>
+
+                <div class="definition-box">
+                    <div class="box-title">Inner Product (Dot Product)</div>
+                    <p>For $x, y \in \mathbb{R}^n$:</p>
+                    <p>$$\langle x, y \rangle = x^T y = \sum_{i=1}^n x_i y_i$$</p>
+                    <p><strong>Properties:</strong></p>
+                    <ul>
+                        <li>Symmetry: $x^T y = y^T x$</li>
+                        <li>Bilinearity: $(ax + by)^T z = ax^T z + by^T z$</li>
+                        <li>Positive definiteness: $x^T x \geq 0$, with equality iff $x = 0$</li>
+                    </ul>
+                </div>
+
+                <div class="definition-box">
+                    <div class="box-title">Vector Norms</div>
+                    <p><strong>$\ell_2$ norm (Euclidean):</strong></p>
+                    <p>$$\|x\|_2 = \sqrt{x^T x} = \sqrt{\sum_{i=1}^n x_i^2}$$</p>
+
+                    <p><strong>$\ell_1$ norm (Manhattan):</strong></p>
+                    <p>$$\|x\|_1 = \sum_{i=1}^n |x_i|$$</p>
+
+                    <p><strong>$\ell_\infty$ norm (Max):</strong></p>
+                    <p>$$\|x\|_\infty = \max_i |x_i|$$</p>
+
+                    <p><strong>General $\ell_p$ norm:</strong></p>
+                    <p>$$\|x\|_p = \left(\sum_{i=1}^n |x_i|^p\right)^{1/p}$$</p>
+                </div>
+
+                <h3>Key Inequalities</h3>
+                <div class="theorem-box">
+                    <div class="box-title">Cauchy-Schwarz Inequality</div>
+                    <p>$$|x^T y| \leq \|x\|_2 \|y\|_2$$</p>
+                    <p>Equality holds when $x$ and $y$ are parallel.</p>
+                </div>
+
+                <div class="example-box">
+                    <div class="box-title">Example: Computing Norms</div>
+                    <p>For $x = [3, -4]^T$:</p>
+                    <ul>
+                        <li>$\|x\|_2 = \sqrt{9 + 16} = 5$</li>
+                        <li>$\|x\|_1 = 3 + 4 = 7$</li>
+                        <li>$\|x\|_\infty = 4$</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Matrices -->
+            <section id="matrices">
+                <h2>Matrices & Properties</h2>
+
+                <h3>Matrix Operations</h3>
+                <p>For matrices $A \in \mathbb{R}^{m \times n}$, $B \in \mathbb{R}^{n \times p}$:</p>
+                <ul>
+                    <li><strong>Transpose:</strong> $(A^T)_{ij} = A_{ji}$</li>
+                    <li><strong>Multiplication:</strong> $(AB)_{ik} = \sum_{j=1}^n A_{ij}B_{jk}$</li>
+                    <li><strong>Symmetry:</strong> $A$ is symmetric if $A = A^T$</li>
+                </ul>
+
+                <div class="definition-box">
+                    <div class="box-title">Special Matrices</div>
+                    <p><strong>Identity Matrix:</strong> $I \in \mathbb{R}^{n \times n}$ with $I_{ij} = \delta_{ij}$ (1
+                        if $i=j$, 0 otherwise)</p>
+                    <p><strong>Diagonal Matrix:</strong> $D$ with $D_{ij} = 0$ for $i \neq j$</p>
+                    <p><strong>Orthogonal Matrix:</strong> $Q^T Q = QQ^T = I$</p>
+                </div>
+
+                <div class="theorem-box">
+                    <div class="box-title">Matrix Properties</div>
+                    <p><strong>Transpose rules:</strong></p>
+                    <ul>
+                        <li>$(A^T)^T = A$</li>
+                        <li>$(AB)^T = B^T A^T$</li>
+                        <li>$(A + B)^T = A^T + B^T$</li>
+                    </ul>
+
+                    <p><strong>Inverse (if exists):</strong></p>
+                    <ul>
+                        <li>$AA^{-1} = A^{-1}A = I$</li>
+                        <li>$(AB)^{-1} = B^{-1}A^{-1}$</li>
+                        <li>$(A^T)^{-1} = (A^{-1})^T$</li>
+                    </ul>
+                </div>
+
+                <h3>Matrix Norms</h3>
+                <div class="definition-box">
+                    <div class="box-title">Operator Norm (Induced Norm)</div>
+                    <p>$$\|A\| = \max_{\|x\|=1} \|Ax\|$$</p>
+                    <p>For symmetric $A$: $\|A\| = \max_i |\lambda_i|$ where $\lambda_i$ are eigenvalues</p>
+                </div>
+
+                <div class="definition-box">
+                    <div class="box-title">Frobenius Norm</div>
+                    <p>$$\|A\|_F = \sqrt{\sum_{i,j} A_{ij}^2} = \sqrt{\text{tr}(A^T A)}$$</p>
+                </div>
+            </section>
+
+            <!-- Eigenvalues -->
+            <section id="eigenvalues">
+                <h2>Eigenvalues & Eigenvectors</h2>
+
+                <div class="definition-box">
+                    <div class="box-title">Definition</div>
+                    <p>For square matrix $A \in \mathbb{R}^{n \times n}$:</p>
+                    <p>$\lambda$ is an <strong>eigenvalue</strong> and $v \neq 0$ is corresponding
+                        <strong>eigenvector</strong> if:
+                    </p>
+                    <p>$$Av = \lambda v$$</p>
+                    <p>Eigenvalues are roots of characteristic polynomial: $\det(A - \lambda I) = 0$</p>
+                </div>
+
+                <div class="theorem-box">
+                    <div class="box-title">Spectral Theorem (Symmetric Matrices)</div>
+                    <p>If $A$ is real and symmetric, then:</p>
+                    <ol>
+                        <li>All eigenvalues are <strong>real</strong></li>
+                        <li>Eigenvectors can be chosen <strong>orthonormal</strong></li>
+                        <li>$A$ has spectral decomposition: $A = Q\Lambda Q^T$ where:
+                            <ul>
+                                <li>$Q$ is orthogonal ($Q^TQ = I$)</li>
+                                <li>$\Lambda = \text{diag}(\lambda_1, \ldots, \lambda_n)$</li>
+                            </ul>
+                        </li>
+                    </ol>
+                </div>
+
+                <div class="example-box">
+                    <div class="box-title">Example: Computing Eigenvalues</div>
+                    <p>Find eigenvalues of $A = \begin{pmatrix} 2 & 1 \\ 1 & 2 \end{pmatrix}$</p>
+
+                    <p><strong>Solution:</strong></p>
+                    <p>Characteristic equation: $\det(A - \lambda I) = (2-\lambda)^2 - 1 = 0$</p>
+                    <p>$\lambda^2 - 4\lambda + 3 = 0$</p>
+                    <p>$(\lambda - 3)(\lambda - 1) = 0$</p>
+                    <p><strong>Eigenvalues:</strong> $\lambda_1 = 3$, $\lambda_2 = 1$</p>
+
+                    <p><strong>Eigenvectors:</strong></p>
+                    <p>For $\lambda_1 = 3$: $v_1 = \frac{1}{\sqrt{2}}[1, 1]^T$</p>
+                    <p>For $\lambda_2 = 1$: $v_2 = \frac{1}{\sqrt{2}}[1, -1]^T$</p>
+                </div>
+            </section>
+
+            <!-- Matrix Definiteness -->
+            <section id="definiteness">
+                <h2>Matrix Definiteness</h2>
+
+                <p>For symmetric matrix $A \in \mathbb{R}^{n \times n}$:</p>
+
+                <div class="definition-box">
+                    <div class="box-title">Definiteness Definitions</div>
+                    <table style="width: 100%; margin-top: 1rem;">
+                        <tr style="background: var(--bg-secondary);">
+                            <th style="padding: 0.5rem;">Type</th>
+                            <th style="padding: 0.5rem;">Condition</th>
+                            <th style="padding: 0.5rem;">Eigenvalues</th>
+                            <th style="padding: 0.5rem;">Symbol</th>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem;"><strong>Positive Definite</strong></td>
+                            <td style="padding: 0.5rem;">$x^TAx > 0$ for all $x \neq 0$</td>
+                            <td style="padding: 0.5rem;">All $\lambda_i > 0$</td>
+                            <td style="padding: 0.5rem;">$A \succ 0$</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem;"><strong>Positive Semidefinite</strong></td>
+                            <td style="padding: 0.5rem;">$x^TAx \geq 0$ for all $x$</td>
+                            <td style="padding: 0.5rem;">All $\lambda_i \geq 0$</td>
+                            <td style="padding: 0.5rem;">$A \succeq 0$</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem;"><strong>Negative Definite</strong></td>
+                            <td style="padding: 0.5rem;">$x^TAx < 0$ for all $x \neq 0$</td>
+                            <td style="padding: 0.5rem;">All $\lambda_i < 0$</td>
+                            <td style="padding: 0.5rem;">$A \prec 0$</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem;"><strong>Negative Semidefinite</strong></td>
+                            <td style="padding: 0.5rem;">$x^TAx \leq 0$ for all $x$</td>
+                            <td style="padding: 0.5rem;">All $\lambda_i \leq 0$</td>
+                            <td style="padding: 0.5rem;">$A \preceq 0$</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem;"><strong>Indefinite</strong></td>
+                            <td style="padding: 0.5rem;">Mixed signs</td>
+                            <td style="padding: 0.5rem;">Mixed signs</td>
+                            <td style="padding: 0.5rem;">-</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="theorem-box">
+                    <div class="box-title">Testing for Definiteness</div>
+                    <p><strong>Method 1: Eigenvalues</strong></p>
+                    <p>Compute all eigenvalues and check their signs.</p>
+
+                    <p><strong>Method 2: Leading Principal Minors (Sylvester's Criterion)</strong></p>
+                    <p>$A \succ 0$ if and only if all leading principal minors are positive:</p>
+                    <p>$$\det(A_1) > 0, \quad \det(A_2) > 0, \quad \ldots, \quad \det(A_n) > 0$$</p>
+                    <p>where $A_k$ is the $k \times k$ upper-left submatrix.</p>
+
+                    <p><strong>Method 3: Cholesky Decomposition</strong></p>
+                    <p>$A \succ 0$ if and only if $A = LL^T$ exists with $L$ lower triangular and diagonal entries > 0.
+                    </p>
+                </div>
+
+                <div class="application-box">
+                    <div class="box-title">Why This Matters in Optimization</div>
+                    <ul>
+                        <li><strong>Positive definite Hessian:</strong> Guarantees strict local minimum (SOSC)</li>
+                        <li><strong>Positive semidefinite Hessian:</strong> Function is convex</li>
+                        <li><strong>Indefinite Hessian:</strong> Indicates saddle point</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Advanced Linear Algebra -->
+            <section id="advanced-linalg">
+                <h2>Advanced Linear Algebra</h2>
+
+                <h3>Rank, Range, and Null Space</h3>
+                <div class="definition-box">
+                    <div class="box-title">Matrix Rank</div>
+                    <p>For $A \in \mathbb{R}^{m \times n}$:</p>
+                    <ul>
+                        <li><strong>Rank:</strong> $\text{rank}(A)$ = dimension of column space = number of linearly
+                            independent columns</li>
+                        <li><strong>Full rank:</strong> $\text{rank}(A) = \min(m,n)$</li>
+                        <li><strong>Rank deficient:</strong> $\text{rank}(A) < \min(m,n)$</li>
+                    </ul>
+
+                    <p><strong>Range (Column Space):</strong></p>
+                    <p>$$\text{range}(A) = \{Ax : x \in \mathbb{R}^n\} \subseteq \mathbb{R}^m$$</p>
+
+                    <p><strong>Null Space (Kernel):</strong></p>
+                    <p>$$\text{null}(A) = \{x : Ax = 0\} \subseteq \mathbb{R}^n$$</p>
+                </div>
+
+                <div class="theorem-box">
+                    <div class="box-title">Rank-Nullity Theorem</div>
+                    <p>$$\text{rank}(A) + \dim(\text{null}(A)) = n$$</p>
+                    <p>Also known as the Fundamental Theorem of Linear Algebra dimension formula.</p>
+                </div>
+
+                <h3>Singular Value Decomposition (SVD)</h3>
+                <div class="theorem-box">
+                    <div class="box-title">SVD Theorem</div>
+                    <p>Every matrix $A \in \mathbb{R}^{m \times n}$ can be decomposed as:</p>
+                    <p>$$A = U\Sigma V^T$$</p>
+                    <p>where:</p>
+                    <ul>
+                        <li>$U \in \mathbb{R}^{m \times m}$ is orthogonal (left singular vectors)</li>
+                        <li>$V \in \mathbb{R}^{n \times n}$ is orthogonal (right singular vectors)</li>
+                        <li>$\Sigma \in \mathbb{R}^{m \times n}$ is diagonal with $\sigma_1 \geq \sigma_2 \geq \cdots
+                            \geq \sigma_r > 0$ (singular values)</li>
+                    </ul>
+                    <p><strong>Key fact:</strong> $\sigma_i = \sqrt{\lambda_i(A^TA)}$ where $\lambda_i$ are eigenvalues
+                    </p>
+                </div>
+
+                <div class="application-box">
+                    <div class="box-title">Why SVD Matters in Optimization</div>
+                    <ul>
+                        <li><strong>Condition number:</strong> $\kappa(A) = \frac{\sigma_1}{\sigma_r}$ determines
+                            numerical stability</li>
+                        <li><strong>Low-rank approximation:</strong> Best rank-$k$ approximation of $A$</li>
+                        <li><strong>Moore-Penrose pseudoinverse:</strong> $A^+ = V\Sigma^+ U^T$</li>
+                        <li><strong>Total least squares:</strong> SVD solves $\min \|Ax - b\|$ even when $A$ is
+                            rank-deficient</li>
+                    </ul>
+                </div>
+
+                <h3>QR Decomposition</h3>
+                <div class="theorem-box">
+                    <div class="box-title">QR Decomposition</div>
+                    <p>Every matrix $A \in \mathbb{R}^{m \times n}$ with $m \geq n$ can be written as:</p>
+                    <p>$$A = QR$$</p>
+                    <p>where:</p>
+                    <ul>
+                        <li>$Q \in \mathbb{R}^{m \times n}$ has orthonormal columns ($Q^TQ = I_n$)</li>
+                        <li>$R \in \mathbb{R}^{n \times n}$ is upper triangular</li>
+                    </ul>
+                    <p><strong>Use in optimization:</strong> Solving least squares $\min \|Ax - b\|^2$ via $Rx = Q^Tb$
+                    </p>
+                </div>
+
+                <h3>Matrix Calculus</h3>
+                <div class="definition-box">
+                    <div class="box-title">Important Matrix Derivative Identities</div>
+                    <p><strong>1. Trace:</strong> $\frac{\partial}{\partial A}\text{tr}(AB) = B^T$</p>
+
+                    <p><strong>2. Quadratic form:</strong> $\frac{\partial}{\partial x}(x^TAx) = (A + A^T)x$</p>
+                    <p>If $A$ symmetric: $\frac{\partial}{\partial x}(x^TAx) = 2Ax$</p>
+
+                    <p><strong>3. Matrix product:</strong> $\frac{\partial}{\partial x}(x^TAy) = Ay$ (if $y$ doesnt
+                        depend on $x$)</p>
+
+                    <p><strong>4. Inverse:</strong> $\frac{\partial}{\partial t}A^{-1}(t) = -A^{-1}\frac{\partial
+                        A}{\partial t}A^{-1}$</p>
+
+                    <p><strong>5. Determinant:</strong> $\frac{\partial}{\partial t}\log\det A(t) =
+                        \text{tr}(A^{-1}\frac{\partial A}{\partial t})$</p>
+                </div>
+
+                <h3>Normal Equations for Least Squares</h3>
+                <div class="theorem-box">
+                    <div class="box-title">Least Squares Solution</div>
+                    <p>For overdetermined system $Ax \approx b$ where $A \in \mathbb{R}^{m \times n}$, $m > n$:</p>
+                    <p>$$\min_x \|Ax - b\|^2$$</p>
+                    <p>Solution satisfies the <strong>normal equations</strong>:</p>
+                    <p>$$A^TAx = A^Tb$$</p>
+                    <p>If $A$ has full column rank, unique solution: $x^* = (A^TA)^{-1}A^Tb$</p>
+                    <p>Matrix $(A^TA)^{-1}A^T$ is the <strong>pseudoinverse</strong> of $A$.</p>
+                </div>
+            </section>
+
+            <!-- Real Analysis -->
+            <section id="real-analysis">
+                <h2>Real Analysis Foundations</h2>
+
+                <h3>Open and Closed Sets</h3>
+                <div class="definition-box">
+                    <div class="box-title">Definitions</div>
+                    <p><strong>Open ball:</strong> $B(x, r) = \{y : \|y - x\| < r\}$</p>
+
+                            <p><strong>Open set:</strong> $S$ is open if $\forall x \in S$, $\exists r > 0$ such that
+                                $B(x, r) \subseteq S$</p>
+                            <p><em>Intuition:</em> Every point has "room to move" while staying in $S$</p>
+
+                            <p><strong>Closed set:</strong> $S$ is closed if its complement $S^c$ is open</p>
+                            <p><em>Equivalently:</em> $S$ contains all its limit points (if $x_n \in S$ and $x_n \to x$,
+                                then $x \in S$)</p>
+
+                            <p><strong>Examples:</strong></p>
+                            <ul>
+                                <li>$(0, 1)$ is open in $\mathbb{R}$</li>
+                                <li>$[0, 1]$ is closed in $\mathbb{R}$</li>
+                                <li>$(0, 1]$ is neither open nor closed</li>
+                                <li>$\mathbb{R}^n$ and $\emptyset$ are both open AND closed</li>
+                            </ul>
+                </div>
+
+                <h3>Bounded Sets</h3>
+                <div class="definition-box">
+                    <div class="box-title">Boundedness</div>
+                    <p>A set $S \subseteq \mathbb{R}^n$ is <strong>bounded</strong> if:</p>
+                    <p>$$\exists M > 0 \text{ such that } \|x\| \leq M \text{ for all } x \in S$$</p>
+                    <p><em>Equivalently:</em> $S$ fits inside some ball $B(0, M)$</p>
+
+                    <p><strong>Unbounded:</strong> No such $M$ exists</p>
+                    <p><strong>Examples:</strong></p>
+                    <ul>
+                        <li>$[0, 1]$ is bounded</li>
+                        <li>$\mathbb{R}$ is unbounded</li>
+                        <li>$\{x : \|x\| \leq 100\}$ is bounded</li>
+                    </ul>
+                </div>
+
+                <h3>Compact Sets</h3>
+                <div class="definition-box">
+                    <div class="box-title">Compactness</div>
+                    <p>A set $S \subseteq \mathbb{R}^n$ is <strong>compact</strong> if every sequence in $S$ has a
+                        convergent subsequence whose limit is in $S$.</p>
+                </div>
+
+                <div class="theorem-box">
+                    <div class="box-title">Heine-Borel Theorem</div>
+                    <p>In $\mathbb{R}^n$, a set is compact if and only if it is <strong>closed and bounded</strong>.</p>
+                    <p><strong>Examples:</strong></p>
+                    <ul>
+                        <li>$[0, 1]$ is compact ✓</li>
+                        <li>$(0, 1)$ is NOT compact (not closed)</li>
+                        <li>$[0, \infty)$ is NOT compact (not bounded)</li>
+                        <li>$\{x : \|x\| \leq 1\}$ (unit ball) is compact ✓</li>
+                    </ul>
+                </div>
+
+                <div class="application-box">
+                    <div class="box-title">Why Compactness Matters in Optimization</div>
+                    <p><strong>Weierstrass Extreme Value Theorem:</strong></p>
+                    <p>If $f$ is continuous and $S$ is compact, then $f$ attains its minimum and maximum on $S$.</p>
+                    <p>$$\exists x^*, x_* \in S: \quad f(x_*) \leq f(x) \leq f(x^*) \text{ for all } x \in S$$</p>
+                    <p><strong>This guarantees optimal solutions exist!</strong></p>
+                </div>
+
+                <h3>Continuity</h3>
+                <div class="definition-box">
+                    <div class="box-title">Continuous Functions</div>
+                    <p>$f: \mathbb{R}^n \to \mathbb{R}^m$ is <strong>continuous</strong> at $x$ if:</p>
+                    <p>$$\lim_{y \to x} f(y) = f(x)$$</p>
+                    <p><strong>$\epsilon$-$\delta$ definition:</strong> $\forall \epsilon > 0$, $\exists \delta > 0$
+                        such that:</p>
+                    <p>$$\|y - x\| < \delta \implies \|f(y) - f(x)\| < \epsilon$$</p>
+                            <p><em>Intuition:</em> Small changes in input → small changes in output</p>
+                </div>
+
+                <div class="definition-box">
+                    <div class="box-title">Lipschitz Continuity</div>
+                    <p>$f$ is <strong>$L$-Lipschitz continuous</strong> if:</p>
+                    <p>$$\|f(x) - f(y)\| \leq L\|x - y\| \quad \text{for all } x, y$$</p>
+                    <p><strong>Interpretation:</strong> $f$ is "not too steep" - slope bounded by $L$</p>
+                    <p><strong>Examples:</strong></p>
+                    <ul>
+                        <li>$f(x) = \sin(x)$ is 1-Lipschitz (since $|\cos(x)| \leq 1$)</li>
+                        <li>$f(x) = \sqrt{x}$ on $[0, \infty)$ is NOT Lipschitz (unbounded derivative at 0)</li>
+                    </ul>
+                </div>
+
+                <div class="theorem-box">
+                    <div class="box-title">Lipschitz Gradient</div>
+                    <p>$f: \mathbb{R}^n \to \mathbb{R}$ has <strong>$L$-Lipschitz continuous gradient</strong> if:</p>
+                    <p>$$\|\nabla f(x) - \nabla f(y)\| \leq L\|x - y\| \quad \text{for all } x, y$$</p>
+                    <p><strong>Equivalent condition:</strong> $\nabla^2 f(x) \preceq LI$ (Hessian bounded by $L$)</p>
+                    <p><strong>Why it matters:</strong> Determines maximum step size for gradient descent!</p>
+                    <p>If $f$ has $L$-Lipschitz gradient, gradient descent with $\alpha < \frac{1}{L}$ converges.</p>
+                </div>
+
+                <h3>Sequences and Convergence</h3>
+                <div class="definition-box">
+                    <div class="box-title">Convergence</div>
+                    <p>A sequence $\{x_k\}$ in $\mathbb{R}^n$ <strong>converges</strong> to $x^*$ if:</p>
+                    <p>$$\lim_{k \to \infty} \|x_k - x^*\| = 0$$</p>
+                    <p>Notation: $x_k \to x^*$ or $\lim_{k \to \infty} x_k = x^*$</p>
+
+                    <p><strong>Rate of convergence:</strong></p>
+                    <ul>
+                        <li><strong>Linear:</strong> $\|x_{k+1} - x^*\| \leq c\|x_k - x^*\|$ for some $c \in (0, 1)$
+                        </li>
+                        <li><strong>Superlinear:</strong> $\lim_{k \to \infty} \frac{\|x_{k+1} - x^*\|}{\|x_k - x^*\|} =
+                            0$</li>
+                        <li><strong>Quadratic:</strong> $\|x_{k+1} - x^*\| \leq c\|x_k - x^*\|^2$</li>
+                    </ul>
+                </div>
+
+                <div class="definition-box">
+                    <div class="box-title">Cauchy Sequences</div>
+                    <p>A sequence $\{x_k\}$ is <strong>Cauchy</strong> if:</p>
+                    <p>$$\forall \epsilon > 0, \exists N: \forall k, m > N, \|x_k - x_m\| < \epsilon$$</p>
+                            <p><strong>Completeness:</strong> In $\mathbb{R}^n$, every Cauchy sequence converges</p>
+                            <p>This is why we can prove convergence without knowing the limit!</p>
+                </div>
+
+                <div class="definition-box">
+                    <div class="box-title">limsup and liminf</div>
+                    <p>For sequence $\{a_k\} \subseteq \mathbb{R}$:</p>
+                    <p><strong>Limit superior:</strong></p>
+                    <p>$$\limsup_{k \to \infty} a_k = \lim_{k \to \infty} \sup_{m \geq k} a_m$$</p>
+                    <p><strong>Limit inferior:</strong></p>
+                    <p>$$\liminf_{k \to \infty} a_k = \lim_{k \to \infty} \inf_{m \geq k} a_m$$</p>
+                    <p><strong>Property:</strong> $\liminf a_k \leq \limsup a_k$, with equality iff limit exists</p>
+                    <p><strong>Use in optimization:</strong> Analyzing convergence when $\{f(x_k)\}$ oscillates</p>
+                </div>
+
+                <div class="example-box">
+                    <div class="box-title">Example: Checking Compactness</div>
+                    <p>Is $S = \{x \in \mathbb{R}^2 : x_1^2 + x_2^2 \leq 4, x_1 + x_2 \geq 0\}$ compact?</p>
+
+                    <p><strong>Solution:</strong></p>
+                    <p><strong>Closed:</strong> $S$ is intersection of closed sets:</p>
+                    <ul>
+                        <li>$\{x : x_1^2 + x_2^2 \leq 4\}$ is closed (level set of continuous function)</li>
+                        <li>$\{x : x_1 + x_2 \geq 0\}$ is closed (complement of open halfspace)</li>
+                    </ul>
+                    <p>Intersection of closed sets is closed ✓</p>
+
+                    <p><strong>Bounded:</strong> $\|x\|^2 = x_1^2 + x_2^2 \leq 4$ ⇒ $\|x\| \leq 2$ ✓</p>
+
+                    <p><strong>Conclusion:</strong> $S$ is compact by Heine-Borel!</p>
+                </div>
+
+                <div class="example-box">
+                    <div class="box-title">Example: Lipschitz Constant</div>
+                    <p>Find Lipschitz constant for $f(x) = x^T Qx$ where $Q$ is symmetric.</p>
+
+                    <p><strong>Solution:</strong></p>
+                    <p>$\nabla f(x) = 2Qx$</p>
+                    <p>$$\|\nabla f(x) - \nabla f(y)\| = \|2Q(x - y)\| \leq 2\|Q\| \|x - y\|$$</p>
+                    <p>For symmetric $Q$: $\|Q\| = \max_i |\lambda_i(Q)|$</p>
+                    <p><strong>Lipschitz constant:</strong> $L = 2\max_i |\lambda_i(Q)|$</p>
+                </div>
+            </section>
+
+            <!-- Gradient -->
+            <section id="gradient">
+                <h2>The Gradient</h2>
+
+                <div class="definition-box">
+                    <div class="box-title">Definition: Gradient of Scalar Function</div>
+                    <p>For $f: \mathbb{R}^n \to \mathbb{R}$, the <strong>gradient</strong> is:</p>
+                    <p>$$\nabla f(x) = \begin{pmatrix} \frac{\partial f}{\partial x_1} \\ \frac{\partial f}{\partial
+                        x_2} \\ \vdots \\ \frac{\partial f}{\partial x_n} \end{pmatrix} \in \mathbb{R}^n$$</p>
+                    <p><strong>Notation:</strong> Also written as $\nabla f$, $\text{grad } f$, or $Df$</p>
+                </div>
+
+                <h3>Geometric Interpretation</h3>
+                <div class="application-box">
+                    <div class="box-title">What Does the Gradient Tell Us?</div>
+                    <ul>
+                        <li><strong>Direction:</strong> $\nabla f(x)$ points in direction of steepest ascent</li>
+                        <li><strong>Magnitude:</strong> $\|\nabla f(x)\|$ gives rate of steepest ascent</li>
+                        <li><strong>Level sets:</strong> $\nabla f(x)$ is perpendicular to level curves $\{y : f(y) =
+                            f(x)\}$</li>
+                        <li><strong>Optimization:</strong> At minimum, $\nabla f(x^*) = 0$ (First-Order Necessary
+                            Condition)</li>
+                    </ul>
+                </div>
+
+                <h3>Gradient Rules</h3>
+                <div class="theorem-box">
+                    <div class="box-title">Gradient Computation Rules</div>
+                    <p><strong>Linearity:</strong></p>
+                    <p>$$\nabla(af + bg) = a\nabla f + b\nabla g$$</p>
+
+                    <p><strong>Product rule:</strong></p>
+                    <p>$$\nabla(fg) = f\nabla g + g\nabla f$$</p>
+
+                    <p><strong>Chain rule:</strong></p>
+                    <p>$$\nabla(f \circ g)(x) = [\nabla f(g(x))]^T \nabla g(x)$$</p>
+                </div>
+
+                <div class="example-box">
+                    <div class="box-title">Example: Computing Gradients</div>
+                    <p><strong>1. Linear function:</strong> $f(x) = a^T x = \sum_i a_i x_i$</p>
+                    <p>$$\nabla f(x) = a$$</p>
+
+                    <p><strong>2. Quadratic form:</strong> $f(x) = \frac{1}{2}x^T Q x$ where $Q$ is symmetric</p>
+                    <p>$$\nabla f(x) = Qx$$</p>
+                    <p><em>Proof:</em> $f(x) = \frac{1}{2}\sum_{i,j} Q_{ij} x_i x_j$</p>
+                    <p>$$\frac{\partial f}{\partial x_k} = \frac{1}{2}\sum_{i} Q_{ki} x_i + \frac{1}{2}\sum_{j} Q_{kj}
+                        x_j = \sum_{i} Q_{ki} x_i = (Qx)_k$$</p>
+
+                    <p><strong>3. Affine quadratic:</strong> $f(x) = \frac{1}{2}x^T Q x + b^T x + c$</p>
+                    <p>$$\nabla f(x) = Qx + b$$</p>
+
+                    <p><strong>4. Norm squared:</strong> $f(x) = \|x\|^2 = x^T x$</p>
+                    <p>$$\nabla f(x) = 2x$$</p>
+                </div>
+
+                <div class="collapsible">
+                    <div class="collapsible-header">
+                        <h4>Proof: Gradient is Direction of Steepest Ascent</h4>
+                        <span class="collapsible-icon">▼</span>
+                    </div>
+                    <div class="collapsible-content">
+                        <div class="collapsible-inner proof-box">
+                            <p>Consider a unit direction $d$ with $\|d\|= 1$. The directional derivative is:</p>
+                            <p>$$D_d f(x) = \lim_{t \to 0} \frac{f(x + td) - f(x)}{t} = \nabla f(x)^T d$$</p>
+                            <p>By Cauchy-Schwarz:</p>
+                            <p>$$D_d f(x) = \nabla f(x)^T d \leq \|\nabla f(x)\| \|d\| = \|\nabla f(x)\|$$</p>
+                            <p>Equality holds when $d = \frac{\nabla f(x)}{\|\nabla f(x)\|}$</p>
+                            <p>Therefore, $\nabla f(x)$ points in direction of maximum rate of increase! ∎</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Jacobian -->
+            <section id="jacobian">
+                <h2>The Jacobian Matrix</h2>
+
+                <div class="definition-box">
+                    <div class="box-title">Definition: Jacobian</div>
+                    <p>For vector-valued function $f: \mathbb{R}^n \to \mathbb{R}^m$:</p>
+                    <p>$$f(x) = \begin{pmatrix} f_1(x) \\ f_2(x) \\ \vdots \\ f_m(x) \end{pmatrix}$$</p>
+                    <p>The <strong>Jacobian matrix</strong> is:</p>
+                    <p>$$J_f(x) = \begin{pmatrix}
+                        \frac{\partial f_1}{\partial x_1} & \frac{\partial f_1}{\partial x_2} & \cdots & \frac{\partial
+                        f_1}{\partial x_n} \\
+                        \frac{\partial f_2}{\partial x_1} & \frac{\partial f_2}{\partial x_2} & \cdots & \frac{\partial
+                        f_2}{\partial x_n} \\
+                        \vdots & \vdots & \ddots & \vdots \\
+                        \frac{\partial f_m}{\partial x_1} & \frac{\partial f_m}{\partial x_2} & \cdots & \frac{\partial
+                        f_m}{\partial x_n}
+                        \end{pmatrix} \in \mathbb{R}^{m \times n}$$</p>
+                    <p><strong>Row $i$:</strong> Gradient of $f_i$ (transposed)</p>
+                    <p><strong>Column $j$:</strong> Partial derivatives with respect to $x_j$</p>
+                </div>
+
+                <h3>Special Cases</h3>
+                <div class="application-box">
+                    <div class="box-title">Connection to Gradient</div>
+                    <p>When $f: \mathbb{R}^n \to \mathbb{R}$ (scalar output), the Jacobian is a $1 \times n$ row vector:
+                    </p>
+                    <p>$$J_f(x) = \nabla f(x)^T$$</p>
+                    <p>So the gradient is the <strong>transpose of the Jacobian</strong> for scalar functions!</p>
+                </div>
+
+                <div class="example-box">
+                    <div class="box-title">Example: Jacobian Computation</div>
+                    <p>Compute Jacobian of $f: \mathbb{R}^2 \to \mathbb{R}^2$ where:</p>
+                    <p>$$f(x, y) = \begin{pmatrix} x^2 + y \\ xy \end{pmatrix}$$</p>
+
+                    <p><strong>Solution:</strong></p>
+                    <p>$$J_f = \begin{pmatrix}
+                        \frac{\partial(x^2+y)}{\partial x} & \frac{\partial(x^2+y)}{\partial y} \\
+                        \frac{\partial(xy)}{\partial x} & \frac{\partial(xy)}{\partial y}
+                        \end{pmatrix} = \begin{pmatrix} 2x & 1 \\ y & x \end{pmatrix}$$</p>
+
+                    <p>At $(x,y) = (2, 3)$:</p>
+                    <p>$$J_f(2,3) = \begin{pmatrix} 4 & 1 \\ 3 & 2 \end{pmatrix}$$</p>
+                </div>
+
+                <div class="theorem-box">
+                    <div class="box-title">Chain Rule for Jacobians</div>
+                    <p>If $g: \mathbb{R}^n \to \mathbb{R}^m$ and $f: \mathbb{R}^m \to \mathbb{R}^p$, then:</p>
+                    <p>$$J_{f \circ g}(x) = J_f(g(x)) \cdot J_g(x)$$</p>
+                    <p>This is the <strong>multivariate chain rule</strong>!</p>
+                </div>
+            </section>
+
+            <!-- Hessian -->
+            <section id="hessian">
+                <h2>The Hessian Matrix</h2>
+
+                <div class="definition-box">
+                    <div class="box-title">Definition: Hessian</div>
+                    <p>For twice-differentiable $f: \mathbb{R}^n \to \mathbb{R}$, the <strong>Hessian matrix</strong>
+                        is:</p>
+                    <p>$$\nabla^2 f(x) = \begin{pmatrix}
+                        \frac{\partial^2 f}{\partial x_1^2} & \frac{\partial^2 f}{\partial x_1 \partial x_2} & \cdots &
+                        \frac{\partial^2 f}{\partial x_1 \partial x_n} \\
+                        \frac{\partial^2 f}{\partial x_2 \partial x_1} & \frac{\partial^2 f}{\partial x_2^2} & \cdots &
+                        \frac{\partial^2 f}{\partial x_2 \partial x_n} \\
+                        \vdots & \vdots & \ddots & \vdots \\
+                        \frac{\partial^2 f}{\partial x_n \partial x_1} & \frac{\partial^2 f}{\partial x_n \partial x_2}
+                        & \cdots & \frac{\partial^2 f}{\partial x_n^2}
+                        \end{pmatrix} \in \mathbb{R}^{n \times n}$$</p>
+                    <p><strong>Alternative notation:</strong> $H_f(x)$, $\nabla^2 f$, $D^2 f$</p>
+                    <p><strong>Entry $(i,j)$:</strong> $[\nabla^2 f]_{ij} = \frac{\partial^2 f}{\partial x_i \partial
+                        x_j}$</p>
+                </div>
+
+                <div class="theorem-box">
+                    <div class="box-title">Schwarz's Theorem (Symmetry of Hessian)</div>
+                    <p>If $f$ is twice continuously differentiable (class $C^2$), then:</p>
+                    <p>$$\frac{\partial^2 f}{\partial x_i \partial x_j} = \frac{\partial^2 f}{\partial x_j \partial
+                        x_i}$$</p>
+                    <p>Therefore, the Hessian is <strong>symmetric</strong>: $\nabla^2 f(x) = [\nabla^2 f(x)]^T$</p>
+                </div>
+
+                <h3>Geometric Interpretation</h3>
+                <div class="application-box">
+                    <div class="box-title">What Does the Hessian Tell Us?</div>
+                    <ul>
+                        <li><strong>Curvature:</strong> Describes how the gradient changes</li>
+                        <li><strong>Positive definite $\nabla^2 f \succ 0$:</strong> Function curves upward (like a
+                            bowl)</li>
+                        <li><strong>Negative definite $\nabla^2 f \prec 0$:</strong> Function curves downward</li>
+                        <li><strong>Indefinite:</strong> Saddle point (curves up in some directions, down in others)
+                        </li>
+                        <li><strong>Condition number $\kappa = \frac{\lambda_{max}}{\lambda_{min}}$:</strong> Determines
+                            convergence speed of gradient descent</li>
+                    </ul>
+                </div>
+
+                <div class="example-box">
+                    <div class="box-title">Example 1: Hessian of Quadratic</div>
+                    <p>For $f(x) = \frac{1}{2}x^T Q x + b^T x + c$ where $Q$ is symmetric:</p>
+                    <p>$$\nabla f(x) = Qx + b$$</p>
+                    <p>$$\nabla^2 f(x) = Q$$</p>
+                    <p><strong>Key insight:</strong> Hessian of quadratic is constant!</p>
+                </div>
+
+                <div class="example-box">
+                    <div class="box-title">Example 2: Computing Hessian</div>
+                    <p>Compute Hessian of $f(x, y) = x^3 + x^2y + y^2$</p>
+
+                    <p><strong>Step 1: First derivatives</strong></p>
+                    <p>$$\nabla f = \begin{pmatrix} 3x^2 + 2xy \\ x^2 + 2y \end{pmatrix}$$</p>
+
+                    <p><strong>Step 2: Second derivatives</strong></p>
+                    <p>$$\frac{\partial^2 f}{\partial x^2} = 6x + 2y, \quad \frac{\partial^2 f}{\partial x \partial y} =
+                        2x, \quad \frac{\partial^2 f}{\partial y^2} = 2$$</p>
+
+                    <p><strong>Step 3: Assemble Hessian</strong></p>
+                    <p>$$\nabla^2 f(x,y) = \begin{pmatrix} 6x + 2y & 2x \\ 2x & 2 \end{pmatrix}$$</p>
+
+                    <p>At $(1, 0)$: $\nabla^2 f(1,0) = \begin{pmatrix} 6 & 2 \\ 2 & 2 \end{pmatrix}$</p>
+                    <p>Eigenvalues: $\lambda_1 = 7.24 > 0$, $\lambda_2 = 0.76 > 0$ → Positive definite!</p>
+                </div>
+
+                <h3>Important Hessian Formulas</h3>
+                <div class="theorem-box">
+                    <div class="box-title">Common Hessians</div>
+                    <p><strong>1. Linear combination:</strong></p>
+                    <p>$$\nabla^2(af + bg) = a\nabla^2 f + b\nabla^2 g$$</p>
+
+                    <p><strong>2. Least squares $f(x) = \frac{1}{2}\|Ax - b\|^2$:</strong></p>
+                    <p>$$\nabla^2 f(x) = A^T A$$</p>
+
+                    <p><strong>3. Log-sum-exp $f(x) = \log\left(\sum_i e^{a_i^T x}\right)$:</strong></p>
+                    <p>$$\nabla^2 f(x) = \sum_i \frac{e^{a_i^T x}}{\sum_j e^{a_j^T x}} a_i a_i^T - \left(\sum_i
+                        \frac{e^{a_i^T x}}{\sum_j e^{a_j^T x}} a_i\right)\left(\sum_i \frac{e^{a_i^T x}}{\sum_j e^{a_j^T
+                        x}} a_i\right)^T$$</p>
+                </div>
+            </section>
+
+            <!-- Taylor Approximations -->
+            <section id="taylor">
+                <h2>Taylor Approximations</h2>
+
+                <p>Taylor series are fundamental in optimization—they let us approximate functions locally!</p>
+
+                <div class="theorem-box">
+                    <div class="box-title">First-Order Taylor Approximation</div>
+                    <p>For $f: \mathbb{R}^n \to \mathbb{R}$ near point $x$:</p>
+                    <p>$$f(x + p) \approx f(x) + \nabla f(x)^T p$$</p>
+                    <p><strong>Interpretation:</strong> Linear approximation using gradient</p>
+                    <p><strong>Error:</strong> $O(\|p\|^2)$ as $\|p\| \to 0$</p>
+                </div>
+
+                <div class="theorem-box">
+                    <div class="box-title">Second-Order Taylor Approximation</div>
+                    <p>$$f(x + p) \approx f(x) + \nabla f(x)^T p + \frac{1}{2}p^T \nabla^2 f(x) p$$</p>
+                    <p><strong>Interpretation:</strong> Quadratic approximation using gradient and Hessian</p>
+                    <p><strong>Error:</strong> $O(\|p\|^3)$ as $\|p\| \to 0$</p>
+                </div>
+
+                <div class="application-box">
+                    <div class="box-title">Applications in Optimization</div>
+                    <p><strong>Gradient Descent:</strong> Uses first-order approximation</p>
+                    <p>$$f(x - \alpha \nabla f(x)) \approx f(x) - \alpha \|\nabla f(x)\|^2 < f(x)$$</p>
+                            <p>for small $\alpha > 0$, showing descent!</p>
+
+                            <p><strong>Newton's Method:</strong> Uses second-order approximation</p>
+                            <p>Minimizes quadratic model by setting its gradient to zero:</p>
+                            <p>$$\nabla f(x) + \nabla^2 f(x) p = 0 \implies p = -[\nabla^2 f(x)]^{-1}\nabla f(x)$$</p>
+                </div>
+
+                <div class="example-box">
+                    <div class="box-title">Example: Taylor Approximation</div>
+                    <p>Approximate $f(x, y) = e^x \sin y$ near $(0, 0)$</p>
+
+                    <p><strong>Function value:</strong> $f(0,0) = 0$</p>
+
+                    <p><strong>Gradient:</strong> $\nabla f = [e^x \sin y, e^x \cos y]^T$, so $\nabla f(0,0) = [0, 1]^T$
+                    </p>
+
+                    <p><strong>Hessian:</strong> $\nabla^2 f(0,0) = \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}$</p>
+
+                    <p><strong>First-order approximation:</strong></p>
+                    <p>$$f(x,y) \approx 0 + 0 \cdot x + 1 \cdot y = y$$</p>
+
+                    <p><strong>Second-order approximation:</strong></p>
+                    <p>$$f(x,y) \approx y + \frac{1}{2}[x, y]\begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}\begin{pmatrix}
+                        x \\ y \end{pmatrix} = y + xy$$</p>
+                </div>
+            </section>
+
+            <!-- Examples -->
+            <section id="examples">
+                <h2>Comprehensive Worked Examples</h2>
+
+                <div class="example-box">
+                    <div class="box-title">Example 1: Complete Analysis of $f(x, y) = x^2 + 4xy + y^2$</div>
+
+                    <p><strong>Gradient:</strong></p>
+                    <p>$$\nabla f = \begin{pmatrix} 2x + 4y \\ 4x + 2y \end{pmatrix}$$</p>
+
+                    <p><strong>Stationary points:</strong> Set $\nabla f = 0$</p>
+                    <p>$2x + 4y = 0$ and $4x + 2y = 0$ both give $x = -2y$</p>
+                    <p>These are equivalent (infinitely many solutions on line $x = -2y$)!</p>
+                    <p>Actually means $\nabla f = 0$ only at origin: $(0,0)$</p>
+
+                    <p><strong>Hessian:</strong></p>
+                    <p>$$\nabla^2 f = \begin{pmatrix} 2 & 4 \\ 4 & 2 \end{pmatrix}$$</p>
+
+                    <p><strong>Eigenvalues:</strong> $\det(\nabla^2 f - \lambda I) = (2-\lambda)^2 - 16 = 0$</p>
+                    <p>$\lambda^2 - 4\lambda - 12 = 0$ → $\lambda = 6, -2$</p>
+
+                    <p><strong>Conclusion:</strong> Indefinite (saddle point at origin)</p>
+                    <p>Function can be written as: $f(x,y) = (x+2y)^2 - 3y^2$ (difference of squares)</p>
+                </div>
+
+                <div class="example-box">
+                    <div class="box-title">Example 2: Logistic Function</div>
+                    <p>Analyze $f(x) = \log(1 + e^x)$ (soft version of max$(0, x)$)</p>
+
+                    <p><strong>First derivative:</strong></p>
+                    <p>$$f'(x) = \frac{e^x}{1 + e^x} = \frac{1}{1 + e^{-x}} = \sigma(x)$$</p>
+                    <p>(This is the sigmoid/logistic function!)</p>
+
+                    <p><strong>Second derivative:</strong></p>
+                    <p>$$f''(x) = \sigma(x)(1 - \sigma(x)) = \frac{e^x}{(1+e^x)^2} > 0$$</p>
+
+                    <p><strong>Conclusion:</strong> $f$ is convex (positive second derivative)</p>
+                    <p>Properties:</p>
+                    <ul>
+                        <li>$f(0) = \log 2 \approx 0.693$</li>
+                        <li>$f(x) \approx 0$ for $x \ll 0$</li>
+                        <li>$f(x) \approx x$ for $x \gg 0$</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Navigation -->
+            <div
+                style="margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--border); display: flex; justify-content: space-between;">
+                <a href="../index.html" class="btn btn-secondary">← Back to Home</a>
+                <a href="01-optimality-gradient-descent.html" class="btn btn-primary">Next: Module 1 →</a>
+            </div>
+        </article>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <div class="container">
+            <p>Optimization Theory Crash Course | Module 0: Linear Algebra Background</p>
+            <p><button onclick="scrollToTop()"
+                    style="background: none; border: none; color: var(--primary); cursor: pointer; text-decoration: underline;">↑
+                    Back to Top</button></p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="../script.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+                throwOnError: false
+            });
+        });
+    </script>
+</body>
+
+</html>

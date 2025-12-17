@@ -1,0 +1,285 @@
+<! DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 5: Conjugate Gradient | Optimization Crash Course</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="site-logo">📊 Optimization Theory</div>
+      <nav class="site-nav">
+        <a href="../index.html">← Home</a>
+        <a href="../index.html#lectures">Lectures</a>
+        <a href="../reference/quick-guide.html">Quick Reference</a>
+        <button id="theme-toggle" class="theme-toggle" onclick="toggleTheme()">🌙 Dark</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container-wide" style="margin-top: 2rem; display: grid; grid-template-columns: 250px 1fr; gap: 2rem;">
+    <aside class="toc">
+      <h3>Contents</h3>
+      <ul>
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#conjugate">Conjugate Directions</a></li>
+        <li><a href="#cd-method">CD Method</a></li>
+        <li><a href="#cg-algorithm">CG Algorithm</a></li>
+        <li><a href="#nonquadratic">Non-Quadratic Functions</a></li>
+        <li><a href="#applications">Applications</a></li>
+      </ul>
+      <div style="margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+        <button onclick="expandAllProofs()" class="btn btn-secondary" style="width: 100%; margin-bottom: 0.5rem; padding: 0.5rem;">Expand All</button>
+        <button onclick="collapseAllProofs()" class="btn btn-secondary" style="width: 100%; padding: 0.5rem;">Collapse All</button>
+      </div>
+    </aside>
+
+    <article>
+      <h1>Module 5: Conjugate Gradient Method</h1>
+      
+      <section id="overview">
+        <h2>Overview</h2>
+        <p>The Conjugate Gradient (CG) method is a powerful algorithm for solving large sparse systems $Ax = b$ where $A$ is symmetric positive definite, equivalent to minimizing a quadratic function. It combines the efficiency of gradient descent with the convergence speed of direct methods.</p>
+
+        <div class="application-box">
+          <div class="box-title">Why Conjugate Gradient?</div>
+          <ul>
+            <li><strong>Finite termination:</strong> Exact solution in at most $n$ iterations (for quadratics)</li>
+            <li><strong>No matrix inverse needed:</strong> Only matrix-vector products</li>
+            <li><strong>Exploits sparsity:</strong> $O(n)$ per iteration if $A$ is sparse</li>
+            <li><strong>Practical performance:</strong> Often converges much faster than $n$ iterations!</li>
+          </ul>
+        </div>
+
+        <h3>Comparison with Other Methods</h3>
+        <table style="width: 100%; border-collapse: collapse; margin: 1.5rem 0;">
+          <thead>
+            <tr style="background: var(--bg-secondary); border-bottom: 2px solid var(--border);">
+              <th style="padding: 1rem; text-align: left;">Method</th>
+              <th style="padding: 1rem; text-align: left;">Iterations to Converge</th>
+              <th style="padding: 1rem; text-align: left;">Cost per Iteration</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 1rem;">Newton's Method</td>
+              <td style="padding: 1rem;">1 step (quadratic)</td>
+              <td style="padding: 1rem;">$O(n^3)$ (need $A^{-1}$)</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 1rem;">Conjugate Gradient</td>
+              <td style="padding: 1rem;">≤ $n$ steps (guaranteed)</td>
+              <td style="padding: 1rem;">$O(n)$ or $O(nnz)$ if sparse</td>
+            </tr>
+            <tr>
+              <td style="padding: 1rem;">Gradient Descent</td>
+              <td style="padding: 1rem;">Unbounded (can be very slow)</td>
+              <td style="padding: 1rem;">$O(n)$</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="conjugate">
+        <h2>Conjugate Directions</h2>
+        
+        <div class="definition-box">
+          <div class="box-title">Quadratic Minimization Problem</div>
+          <p>$$\min_{x \in \mathbb{R}^n} f(x) = \frac{1}{2}x^T Q x - b^T x$$</p>
+          <p>where $Q \in \mathbb{R}^{n \times n}$ is symmetric positive definite.</p>
+          <p><strong>Optimal condition:</strong> $\nabla f(x^*) = Qx^* - b = 0$ ⟹ $Qx^* = b$</p>
+        </div>
+
+        <div class="definition-box">
+          <div class="box-title">$Q$-Conjugate Directions</div>
+          <p>Directions $d_0, d_1, \ldots, d_{n-1} \in \mathbb{R}^n$ are <strong>$Q$-conjugate</strong> (or $Q$-orthogonal) if:</p>
+          <p>$$d_i^T Q d_j = 0 \quad \text{for all } i \neq j$$</p>
+          
+          <p><strong>Geometric meaning:</strong> Orthogonal with respect to the inner product defined by $Q$.</p>
+        </div>
+
+        <div class="example-box">
+          <div class="box-title">Example: $Q$-Conjugate Directions</div>
+          <p>Consider $Q = \begin{pmatrix} 2 & 1 \\ 1 & 2 \end{pmatrix}$</p>
+          
+          <p>$d_0 = \begin{pmatrix} 1 \\ 0 \end{pmatrix}$ and $d_1 = \begin{pmatrix} -1 \\ 2 \end{pmatrix}$ are $Q$-conjugate because:</p>
+          <p>$$d_0^T Q d_1 = \begin{pmatrix} 1 & 0 \end{pmatrix} \begin{pmatrix} 2 & 1 \\ 1 & 2 \end{pmatrix} \begin{pmatrix} -1 \\ 2 \end{pmatrix} = \begin{pmatrix} 1 & 0 \end{pmatrix} \begin{pmatrix} 0 \\ 3 \end{pmatrix} = 0$$</p>
+        </div>
+      </section>
+
+      <section id="cd-method">
+        <h2>Conjugate Direction Method</h2>
+        
+        <div class="definition-box">
+          <div class="box-title">Conjugate Direction (CD) Algorithm</div>
+          <p>Given $Q$-conjugate directions $d_0, \ldots, d_{n-1}$:</p>
+          <p>$$\begin{aligned}
+          \alpha_k &= -\frac{\nabla f(x_k)^T d_k}{d_k^T Q d_k} = \frac{(b - Qx_k)^T d_k}{d_k^T Q d_k} \\
+          x_{k+1} &= x_k + \alpha_k d_k
+          \end{aligned}$$</p>
+        </div>
+
+        <div class="theorem-box">
+          <div class="box-title">Theorem: Finite Termination of CD Method</div>
+          <p>If $d_0, \ldots, d_{n-1}$ are <strong>$Q$-conjugate</strong>, then the CD method finds the exact solution $x^*$ in <strong>at most $n$ steps</strong>:</p>
+          <p>$$x_n = x^*$$</p>
+        </div>
+
+        <div class="collapsible">
+          <div class="collapsible-header">
+            <h4>Proof of Finite Termination</h4>
+            <span class="collapsible-icon">▼</span>
+          </div>
+          <div class="collapsible-content">
+            <div class="collapsible-inner proof-box">
+              <div class="proof-step">
+                <div class="proof-step-title">Key Property: Error Decomposition</div>
+                <p>Define the error at step $k$: $e_k = x^* - x_k$</p>
+                <p>After one step:</p>
+                <p>$$e_{k+1} = x^* - x_{k+1} = x^* - (x_k + \alpha_k d_k) = e_k - \alpha_k d_k$$</p>
+                <p>This shows that <strong>each iteration eliminates the error component along $d_k$</strong>!</p>
+              </div>
+
+              <div class="proof-step">
+                <div class="proof-step-title">Verify Orthogonality</div>
+                <p>For $Q$-conjugate directions, we have $d_i^T Q e_{i+1} = 0$. To see this:</p>
+                <p>$$d_i^T Q e_{i+1} = d_i^T Q(e_i - \alpha_i d_i) = d_i^T Q e_i - \alpha_i d_i^T Q d_i$$</p>
+                
+                <p>By choice of $\alpha_i = -\frac{\nabla f(x_i)^T d_i}{d_i^T Q d_i} = -\frac{(-Qe_i)^T d_i}{d_i^T Q d_i} = \frac{d_i^T Q e_i}{d_i^T Q d_i}$:</p>
+                <p>$$d_i^T Q e_{i+1} = d_i^T Q e_i - \frac{d_i^T Q e_i}{d_i^T Q d_i} \cdot d_i^T Q d_i = 0$$</p>
+              </div>
+
+              <div class="proof-step">
+                <div class="proof-step-title">After $n$ Steps</div>
+                <p>Since each step eliminates error along one conjugate direction, and there are $n$ linearly independent conjugate directions spanning $\mathbb{R}^n$:</p>
+                <p>$$e_n = x^* - x_n = 0$$</p>
+                <p>Therefore $x_n = x^*$. ∎</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="cg-algorithm">
+        <h2>Conjugate Gradient Algorithm</h2>
+        
+        <p><strong>Problem:</strong> How do we generate $Q$-conjugate directions without knowing all of them in advance?</p>
+        <p><strong>Answer:</strong> The Conjugate Gradient algorithm builds them on-the-fly using gradients!</p>
+
+        <div class="definition-box">
+          <div class="box-title">Conjugate Gradient (CG) Algorithm</div>
+          <p><strong>Initialize:</strong> $x_0$, $r_0 = b - Qx_0$, $d_0 = r_0$</p>
+          <p><strong>For</strong> $k = 0, 1, 2, \ldots$:</p>
+          <p>$$\begin{aligned}
+          \alpha_k &= \frac{r_k^T r_k}{d_k^T Q d_k} \\
+          x_{k+1} &= x_k + \alpha_k d_k \\
+          r_{k+1} &= r_k - \alpha_k Q d_k \\
+          \beta_k &= \frac{r_{k+1}^T r_{k+1}}{r_k^T r_k} \\
+          d_{k+1} &= r_{k+1} + \beta_k d_k
+          \end{aligned}$$</p>
+          
+          <p>where $r_k = b - Qx_k = -\nabla f(x_k)$ is the residual (negative gradient).</p>
+        </div>
+
+        <div class="theorem-box">
+          <div class="box-title">Theorem: CG Generates Conjugate Directions</div>
+          <p>The directions $d_0, d_1, \ldots$ generated by the CG algorithm are <strong>$Q$-conjugate</strong>:</p>
+          <p>$$d_i^T Q d_j = 0 \quad \text{for } i \neq j$$</p>
+          <p>Therefore, CG converges in at most $n$ iterations!</p>
+        </div>
+
+        <h3>Why CG Works</h3>
+        <ul>
+          <li><strong>Krylov subspace:</strong> CG searches in the Krylov subspace $\mathcal{K}_k = \text{span}\{r_0, Qr_0, Q^2r_0, \ldots, Q^{k-1}r_0\}$</li>
+          <li><strong>Optimal in that subspace:</strong> $x_k$ minimizes $f$ over $x_0 + \mathcal{K}_k$</li>
+          <li><strong>Automatic orthogonalization:</strong> The $\beta_k$ parameter ensures conjugacy</li>
+        </ul>
+
+        <div class="example-box">
+          <div class="box-title">CG vs Gradient Descent for Ill-Conditioned Problems</div>
+          <p>For ill-conditioned $Q$ (large condition number $\kappa(Q) = \lambda_\max / \lambda_\min$):</p>
+          <ul>
+            <li><strong>Gradient Descent:</strong> Convergence rate $\approx 1 - 2/\kappa$ (very slow if $\kappa \gg 1$)</li>
+            <li><strong>CG:</strong> Convergence  rate $\approx 1 - 2/\sqrt{\kappa}$ (much faster!)</li>
+          </ul>
+          <p>For $\kappa = 10000$, gradient descent takes ~10000 iterations, CG takes ~100!</p>
+        </div>
+      </section>
+
+      <section id="nonquadratic">
+        <h2>CG for Non-Quadratic Functions</h2>
+        
+        <p>CG can be extended to general non-quadratic functions using variants:</p>
+
+        <h3>Fletcher-Reeves Formula</h3>
+        <p>$$\beta_k = \frac{\|\nabla f(x_{k+1})\|^2}{\|\nabla f(x_k)\|^2}$$</p>
+
+        <h3>Polak-Ribière Formula</h3>
+        <p>$$\beta_k = \frac{\nabla f(x_{k+1})^T (\nabla f(x_{k+1}) - \nabla f(x_k))}{\|\nabla f(x_k)\|^2}$$</p>
+
+        <p><strong>Notes:</strong></p>
+        <ul>
+          <li>Both reduce to standard CG for quadratics</li>
+          <li>Polak-Ribière often preferred in practice</li>
+          <li>Use line search for $\alpha_k$ instead of exact formula</li>
+          <li>No finite termination guarantee for non-quadratics</li>
+        </ul>
+      </section>
+
+      <section id="applications">
+        <h2>Applications</h2>
+        
+        <div class="application-box">
+          <div class="box-title">Application 1: Finite Element Analysis</div>
+          <p>Solving PDEs (e.g., heat equation, structural analysis) leads to:</p>
+          <p>$$Ku = f$$</p>
+          <p>where $K$ is a large, sparse, symmetric positive definite stiffness matrix.</p>
+          <p><strong>CG is ideal:</strong> Exploits sparsity, no need to form $K^{-1}$, converges quickly.</p>
+        </div>
+
+        <div class="application-box">
+          <div class="box-title">Application 2: Trust Region Methods</div>
+          <p>In Newton's method with trust region, we solve the subproblem:</p>
+          <p>$$\min \, m(d) = f + g^T d + \frac{1}{2}d^T H d \quad \text{s.t.} \, \|d\| \leq \Delta$$</p>
+          <p>CG can be used as an inexact solver for this quadratic subproblem!</p>
+        </div>
+
+        <div class="application-box">
+          <div class="box-title">Application 3: Preconditioning</div>
+          <p>For ill-conditioned systems, use <strong>preconditioned CG</strong>:</p>
+          <p>Solve $M^{-1}Ax = M^{-1}b$ where $M \approx A$ is easy to invert.</p>
+          <p>Common preconditioners: Incomplete Cholesky, Jacobi, multigrid</p>
+        </div>
+      </section>
+
+      <div style="margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--border); display: flex; justify-content: space-between;">
+        <a href="04-newton-method.html" class="btn btn-secondary">← Module 4</a>
+        <a href="06-quasi-newton-methods.html" class="btn btn-primary">Next: Quasi-Newton →</a>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Optimization Theory Crash Course | Module 5</p>
+      <p><button onclick="scrollToTop()" style="background: none; border: none; color: var(--primary); cursor: pointer; text-decoration: underline;">↑ Back to Top</button></p>
+    </div>
+  </footer>
+
+  <script src="../script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      renderMathInElement(document.body, {
+        delimiters: [{left: "$$", right: "$$", display: true}, {left: "$", right: "$", display: false}],
+        throwOnError: false
+      });
+    });
+  </script>
+</body>
+</html>

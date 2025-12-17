@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Module 2: Convergence Analysis | Optimization Crash Course</title>
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <header class="site-header">
+        <div class="container">
+            <div class="site-logo">📊 Optimization Theory</div>
+            <nav class="site-nav">
+                <a href="../index.html">← Home</a>
+                <a href="../index.html#lectures">Lectures</a>
+                <a href="../reference/quick-guide.html">Quick Reference</a>
+                <button id="theme-toggle" class="theme-toggle" onclick="toggleTheme()">🌙 Dark</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container-wide" style="margin-top: 2rem; display: grid; grid-template-columns: 250px 1fr; gap: 2rem;">
+        <aside class="toc">
+            <h3>Contents</h3>
+            <ul>
+                <li><a href="#overview">Overview</a></li>
+                <li><a href="#lipschitz">Lipschitz Continuity</a></li>
+                <li><a href="#convexity">Convexity & Strong Convexity</a></li>
+                <li><a href="#limsup">Limsup & Liminf</a></li>
+                <li><a href="#constant-step">Constant Step Size</a></li>
+                <li><a href="#diminishing-step">Diminishing Step Size</a></li>
+                <li><a href="#convex-convergence">Convergence for Convex Functions</a></li>
+                <li><a href="#strongly-convex">Strongly Convex Functions</a></li>
+                <li><a href="#pl-inequality">Polyak-Lojasiewicz Inequality</a></li>
+                <li><a href="#backtracking">Backtracking Line Search</a></li>
+                <li><a href="#momentum">Gradient Descent with Momentum</a></li>
+                <li><a href="#nesterov">Nesterov's Accelerated Method</a></li>
+                <li><a href="#applications">Applications</a></li>
+            </ul>
+            <div style="margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+                <button onclick="expandAllProofs()" class="btn btn-secondary"
+                    style="width: 100%; margin-bottom: 0.5rem; padding: 0.5rem;">Expand All</button>
+                <button onclick="collapseAllProofs()" class="btn btn-secondary"
+                    style="width: 100%; padding: 0.5rem;">Collapse All</button>
+            </div>
+        </aside>
+
+        <article>
+            <h1>Module 2: Convergence Analysis of Gradient Descent</h1>
+
+            <section id="overview">
+                <h2>Overview</h2>
+                <p>In Module 1, we introduced the gradient descent algorithm. But does it actually work? Under what
+                    conditions does it converge, and how fast?</p>
+
+                <p>This module provides rigorous answers to these questions. We'll learn:</p>
+                <ul>
+                    <li>What Lipschitz continuity means and why it's essential for convergence</li>
+                    <li>How to analyze convergence for different step size rules</li>
+                    <li>Convergence rates and what they mean in practice</li>
+                </ul>
+
+                <div class="application-box">
+                    <div class="box-title">Why Convergence Analysis Matters</div>
+                    <p>Understanding convergence theory helps you:</p>
+                    <ul>
+                        <li><strong>Choose step sizes wisely:</strong> Avoid divergence or slow convergence</li>
+                        <li><strong>Set realistic expectations:</strong> Know how many iterations you'll need</li>
+                        <li><strong>Debug algorithms:</strong> Identify when something goes wrong</li>
+                        <li><strong>Design better algorithms:</strong> Understand trade-offs in different methods</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="lipschitz">
+                <h2>Lipschitz Continuity</h2>
+
+                <div class="definition-box">
+                    <div class="box-title">Definition: Lipschitz Continuous Gradient</div>
+                    <p>The gradient ∇f is <strong>L-Lipschitz continuous</strong> if:</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        ||∇f(x) - ∇f(y)|| ≤ L||x - y|| for all x, y
+                    </p>
+                    <p><strong>Interpretation:</strong> The gradient cannot change too rapidly. The constant L bounds
+                        the rate of change.</p>
+                </div>
+
+                <h3>Why This Assumption?</h3>
+                <p>Lipschitz continuity of the gradient is a <em>smoothness</em> assumption. It ensures:</p>
+                <ul>
+                    <li>The function doesn't have sharp corners or kinks (in the gradient)</li>
+                    <li>Second derivatives are bounded: ||∇²f(x)|| ≤ L</li>
+                    <li>The quadratic upper bound (Descent Lemma) holds</li>
+                </ul>
+
+                <p><strong>Good news:</strong> Almost all functions we care about satisfy this! Examples:</p>
+                <ul>
+                    <li>Quadratics: f(x) = ½x<sup>T</sup>Qx has L = ||Q||</li>
+                    <li>Least squares: f(x) = ||Ax - b||² has L = 2||A<sup>T</sup>A||</li>
+                    <li>Logistic regression with smooth activation</li>
+                    <li>Neural networks with smooth activations (sigmoid, tanh)</li>
+                </ul>
+
+                <div class="example-box">
+                    <div class="box-title">Example: Verify Lipschitz for a Quadratic</div>
+                    <p>Let f(x) = ½x<sup>T</sup>Qx where Q is symmetric. Then ∇f(x) = Qx.</p>
+
+                    <p><strong>Verification:</strong></p>
+                    <p>||∇f(x) - ∇f(y)|| = ||Qx - Qy|| = ||Q(x-y)|| ≤ ||Q|| · ||x-y||</p>
+
+                    <p>Therefore, ∇f is Lipschitz continuous with L = ||Q|| (the spectral norm of Q).</p>
+                </div>
+            </section>
+
+            <!-- Convexity & Strong Convexity -->
+            <section id="convexity">
+                <h2>Convexity & Strong Convexity</h2>
+
+                <p>Before analyzing convergence rates, we need to understand different classes of functions.</p>
+
+                <div class="definition-box">
+                    <div class="box-title">Definition: Convex Function</div>
+                    <p>A function f is <strong>convex</strong> if for all x, y and λ ∈ [0,1]:</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        f(λx + (1-λ)y) ≤ λf(x) + (1-λ)f(y)
+                    </p>
+                    <p><strong>First-order characterization:</strong> If f is differentiable:</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        f(y) ≥ f(x) + ∇f(x)<sup>T</sup>(y - x) for all x, y
+                    </p>
+                </div>
+
+                <div class="definition-box">
+                    <div class="box-title">Definition: μ-Strongly Convex Function</div>
+                    <p>A function f is <strong>μ-strongly convex</strong> (μ > 0) if for all x, y and λ ∈ [0,1]:</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        f(λx + (1-λ)y) ≤ λf(x) + (1-λ)f(y) - (μ/2)λ(1-λ)||x - y||²
+                    </p>
+                    <p><strong>First-order characterization:</strong></p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        f(y) ≥ f(x) + ∇f(x)<sup>T</sup>(y - x) + (μ/2)||y - x||²
+                    </p>
+                    <p><strong>Second-order characterization:</strong> If f is twice differentiable:</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        ∇²f(x) ⪰ μI for all x
+                    </p>
+                </div>
+
+                <div class="application-box">
+                    <div class="box-title">Geometric Intuition</div>
+                    <p><strong>Convex:</strong> Function lies above its tangent plane everywhere</p>
+                    <p><strong>Strongly convex:</strong> Function is lower bounded by a quadratic with curvature μ</p>
+                    <ul>
+                        <li>Strong convexity ensures the function curves upward everywhere</li>
+                        <li>Unique global minimum exists</li>
+                        <li>Enables faster convergence rates!</li>
+                    </ul>
+                </div>
+
+                <div class="example-box">
+                    <div class="box-title">Examples</div>
+                    <p><strong>1. Quadratic:</strong> f(x) = ½x<sup>T</sup>Qx + b<sup>T</sup>x</p>
+                    <ul>
+                        <li>Convex if Q ⪰ 0 (PSD)</li>
+                        <li>μ-strongly convex with μ = λ<sub>min</sub>(Q) if Q ≻ 0</li>
+                    </ul>
+
+                    <p><strong>2. Regularized least squares:</strong> f(x) = ½||Ax - b||² + (λ/2)||x||²</p>
+                    <p>This is μ-strongly convex with μ = λ</p>
+                </div>
+            </section>
+
+            <section id="limsup">
+                <h2>Limsup and Liminf</h2>
+
+                <p>Before diving into convergence proofs, we need to understand these generalized limit concepts.</p>
+
+                <div class="definition-box">
+                    <div class="box-title">Definition: Limsup (Limit Superior)</div>
+                    <p>For a sequence {a<sub>k</sub>}:</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        lim sup a<sub>k</sub> = lim<sub>k→∞</sub> sup{a<sub>n</sub> : n ≥ k}
+                    </p>
+                    <p><strong>Intuition:</strong> Look at the tail of the sequence (all terms after some point). The
+                        limsup is the largest value the sequence gets arbitrarily close to infinitely often.</p>
+                </div>
+
+                <div class="definition-box">
+                    <div class="box-title">Definition: Liminf (Limit Inferior)</div>
+                    <p>For a sequence {a<sub>k</sub>}:</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        lim inf a<sub>k</sub> = lim<sub>k→∞</sub> inf{a<sub>n</sub> : n ≥ k}
+                    </p>
+                    <p><strong>Intuition:</strong> The smallest value the sequence gets arbitrarily close to infinitely
+                        often.</p>
+                </div>
+
+                <p><strong>Key Property:</strong> If lim sup a<sub>k</sub> = lim inf a<sub>k</sub>, then lim
+                    a<sub>k</sub> exists and equals this common value!</p>
+
+                <div class="example-box">
+                    <div class="box-title">Example: Oscillating Sequence</div>
+                    <p>Consider a<sub>k</sub> = (-1)<sup>k</sup>. The sequence oscillates: -1, 1, -1, 1, ...</p>
+                    <ul>
+                        <li>lim sup a<sub>k</sub> = 1 (gets close to 1 infinitely often)</li>
+                        <li>lim inf a<sub>k</sub> = -1 (gets close to -1 infinitely often)</li>
+                        <li>lim a<sub>k</sub> does not exist (but lim sup and lim inf do!)</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="constant-step">
+                <h2>Convergence with Constant Step Size</h2>
+
+                <p>Let's analyze gradient descent with a fixed step size α > 0:</p>
+                <p
+                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                    x<sub>k+1</sub> = x<sub>k</sub> - α∇f(x<sub>k</sub>)
+                </p>
+
+                <div class="theorem-box">
+                    <div class="box-title">Theorem: Convergence with Constant Step Size</div>
+                    <p>Assume f is differentiable, ∇f is L-Lipschitz, and f is bounded below. If 0 < α < 2/L, then:</p>
+                            <p
+                                style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                lim inf ||∇f(x<sub>k</sub>)|| = 0
+                            </p>
+                            <p>Moreover:</p>
+                            <p
+                                style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                min<sub>i=0,...,k</sub> ||∇f(x<sub>i</sub>)||² ≤ 2(f(x₀) - f*) / ((k+1)α(2 - αL))
+                            </p>
+
+                            <p><strong>Interpretation:</strong></p>
+                            <ul>
+                                <li>The gradient norms eventually get arbitrarily small</li>
+                                <li>The best gradient up to iteration k decreases like O(1/k)</li>
+                                <li>Step size must satisfy α < 2/L for convergence!</li>
+                            </ul>
+                </div>
+
+                <h3>Key Proof Ingredient: Descent Lemma</h3>
+                <p>The crucial tool in convergence proofs is:</p>
+
+                <div class="theorem-box">
+                    <div class="box-title">Descent Lemma</div>
+                    <p>If ∇f is L-Lipschitz, then for any x, y:</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        f(y) ≤ f(x) + ∇f(x)<sup>T</sup>(y-x) + (L/2)||y-x||²
+                    </p>
+                    <p><strong>Meaning:</strong> The function is upper bounded by a quadratic approximation with
+                        curvature L/2.</p>
+                </div>
+
+                <div class="collapsible">
+                    <div class="collapsible-header">
+                        <h4>Detailed Proof of Convergence (Constant Step)</h4>
+                        <span class="collapsible-icon">▼</span>
+                    </div>
+                    <div class="collapsible-content">
+                        <div class="collapsible-inner proof-box">
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 1: Apply Descent Lemma</div>
+                                <p>Let y = x<sub>k+1</sub> = x<sub>k</sub> - α∇f(x<sub>k</sub>) in the Descent Lemma:
+                                </p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    f(x<sub>k+1</sub>) ≤ f(x<sub>k</sub>) +
+                                    ∇f(x<sub>k</sub>)<sup>T</sup>(x<sub>k+1</sub> - x<sub>k</sub>) +
+                                    (L/2)||x<sub>k+1</sub> - x<sub>k</sub>||²
+                                </p>
+
+                                <p>Substitute x<sub>k+1</sub> - x<sub>k</sub> = -α∇f(x<sub>k</sub>):</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    f(x<sub>k+1</sub>) ≤ f(x<sub>k</sub>) - α||∇f(x<sub>k</sub>)||² +
+                                    (Lα²/2)||∇f(x<sub>k</sub>)||²
+                                </p>
+
+                                <div class="proof-step-explanation">
+                                    <strong>Key observation:</strong> We get a guaranteed decrease proportional to ||∇f
+                                    (x<sub>k</sub>)||² at each step!
+                                </div>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 2: Simplify the Decrease</div>
+                                <p>Rearranging:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    f(x<sub>k+1</sub>) ≤ f(x<sub>k</sub>) - α(1 - αL/2)||∇f(x<sub>k</sub>)||²
+                                </p>
+
+                                <p>If α < 2/L, then 1 - αL/2> 0, so the function decreases at each iteration!</p>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 3: Telescoping Sum</div>
+                                <p>Summing from k=0 to K-1:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    Σ<sub>k=0</sub><sup>K-1</sup> α(1 - αL/2)||∇f(x<sub>k</sub>)||² ≤ f(x₀) -
+                                    f(x<sub>K</sub>)
+                                </p>
+
+                                <p>Since f is bounded below by f*, we have f(x<sub>K</sub>) ≥ f*, so:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    Σ<sub>k=0</sub><sup>K-1</sup> ||∇f(x<sub>k</sub>)||² ≤ (f(x₀) - f*) / [α(1 - αL/2)]
+                                </p>
+
+                                <div class="proof-step-explanation">
+                                    <strong>What this means:</strong> The sum of squared gradient norms is bounded! This
+                                    is crucial.
+                                </div>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 4: Conclude</div>
+                                <p>Let g<sub>min,K</sub> = min{||∇f(x<sub>k</sub>)||² : k=0,...,K-1}. Then:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    K · g<sub>min,K</sub> ≤ Σ<sub>k=0</sub><sup>K-1</sup> ||∇f(x<sub>k</sub>)||² ≤
+                                    (f(x₀) - f*) / [α(1 - αL/2)]
+                                </p>
+
+                                <p>Therefore:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    g<sub>min,K</sub> ≤ (f(x₀) - f*) / (K · α(1 - αL/2)) = O(1/K)
+                                </p>
+
+                                <p>As K → ∞, g<sub>min,K</sub> → 0, which means lim inf ||∇f(x<sub>k</sub>)|| = 0. ∎</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="diminishing-step">
+                <h2>Convergence with Diminishing Step Size</h2>
+
+                <p>Instead of using a constant step size, we can use a sequence {α<sub>k</sub>} that shrinks over time.
+                </p>
+
+                <div class="theorem-box">
+                    <div class="box-title">Theorem: Convergence with Diminishing Step Size</div>
+                    <p>Assume the same conditions as before. If the step sizes satisfy:</p>
+                    <ol>
+                        <li>Σα<sub>k</sub> = ∞ (step sizes sum to infinity)</li>
+                        <li>Σα<sub>k</sub>² < ∞ (but squared step sizes sum to finite value)</li>
+                    </ol>
+                    <p>Then: lim ||∇f(x<sub>k</sub>)|| = 0</p>
+
+                    <p><strong>Example:</strong> α<sub>k</sub> = 1/k satisfies both conditions!</p>
+
+                    <p><strong>Advantage:</strong> We get actual convergence (not just lim inf), without needing to know
+                        L!</p>
+                </div>
+
+                <p><strong>Intuition for the conditions:</strong></p>
+                <ul>
+                    <li><strong>Σα<sub>k</sub> = ∞:</strong> Step sizes don't shrink too fast—we can still make progress
+                    </li>
+                    <li><strong>Σα<sub>k</sub>² < ∞:</strong> Step sizes shrink fast enough—noise/errors accumulate to
+                                finite amount</li>
+                </ul>
+
+                <div class="collapsible">
+                    <div class="collapsible-header">
+                        <h4>Detailed Proof of Convergence (Diminishing Step Size)</h4>
+                        <span class="collapsible-icon">▼</span>
+                    </div>
+                    <div class="collapsible-content">
+                        <div class="collapsible-inner proof-box">
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 1: Apply Descent Lemma with Variable Step Size</div>
+                                <p>As before, using the Descent Lemma with x<sub>k+1</sub> = x<sub>k</sub> -
+                                    α<sub>k</sub>∇f(x<sub>k</sub>):</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    f(x<sub>k+1</sub>) ≤ f(x<sub>k</sub>) - α<sub>k</sub>||∇f(x<sub>k</sub>)||² +
+                                    (Lα<sub>k</sub>²/2)||∇f(x<sub>k</sub>)||²
+                                </p>
+                                <p>Rearranging:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    f(x<sub>k+1</sub>) ≤ f(x<sub>k</sub>) - α<sub>k</sub>(1 -
+                                    Lα<sub>k</sub>/2)||∇f(x<sub>k</sub>)||²
+                                </p>
+
+                                <div class="proof-step-explanation">
+                                    <strong>Key difference:</strong> Now the coefficient (1 - Lα<sub>k</sub>/2) changes
+                                    with k! We need α<sub>k</sub> small enough that this stays positive.
+                                </div>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 2: Assume α<sub>k</sub> ≤ α₀ < 2/L</div>
+                                        <p>We can assume α<sub>k</sub> ≤ α₀ for some constant α₀ < 2/L (otherwise just
+                                                cap the step sizes). Then:</p>
+                                                <p
+                                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                                    1 - Lα<sub>k</sub>/2 ≥ 1 - Lα₀/2 = c > 0
+                                                </p>
+                                                <p>Therefore:</p>
+                                                <p
+                                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                                    f(x<sub>k+1</sub>) ≤ f(x<sub>k</sub>) -
+                                                    cα<sub>k</sub>||∇f(x<sub>k</sub>)||²
+                                                </p>
+                                </div>
+
+                                <div class="proof-step">
+                                    <div class="proof-step-title">Step 3: Rearrange and Sum</div>
+                                    <p>From the inequality above:</p>
+                                    <p
+                                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                        cα<sub>k</sub>||∇f(x<sub>k</sub>)||² ≤ f(x<sub>k</sub>) - f(x<sub>k+1</sub>)
+                                    </p>
+                                    <p>Summing from k=0 to K-1:</p>
+                                    <p
+                                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                        c·Σ<sub>k=0</sub><sup>K-1</sup> α<sub>k</sub>||∇f(x<sub>k</sub>)||² ≤
+                                        Σ<sub>k=0</sub><sup>K-1</sup> [f(x<sub>k</sub>) - f(x<sub>k+1</sub>)]
+                                    </p>
+                                    <p>The right side telescopes:</p>
+                                    <p
+                                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                        c·Σ<sub>k=0</sub><sup>K-1</sup> α<sub>k</sub>||∇f(x<sub>k</sub>)||² ≤ f(x₀) -
+                                        f(x<sub>K</sub>) ≤ f(x₀) - f*
+                                    </p>
+
+                                    <div class="proof-step-explanation">
+                                        <strong>Important!</strong> This series Σα<sub>k</sub>||∇f(x<sub>k</sub>)||² is
+                                        bounded above. This is the key to the proof.
+                                    </div>
+                                </div>
+
+                                <div class="proof-step">
+                                    <div class="proof-step-title">Step 4: Proof by Contradiction</div>
+                                    <p><strong>Assume:</strong> ||∇f(x<sub>k</sub>)|| does NOT converge to 0.</p>
+                                    <p>Then ∃ε > 0 and subsequence {k<sub>j</sub>} such that
+                                        ||∇f(x<sub>k<sub>j</sub></sub>)|| ≥ ε for all j.</p>
+
+                                    <p>From Step 3, we have:</p>
+                                    <p
+                                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                        c·Σ<sub>k=0</sub><sup>∞</sup> α<sub>k</sub>||∇f(x<sub>k</sub>)||² < ∞ </p>
+
+                                            <p>But for this subsequence:</p>
+                                            <p
+                                                style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                                Σ<sub>j</sub>
+                                                α<sub>k<sub>j</sub></sub>||∇f(x<sub>k<sub>j</sub></sub>)||² ≥
+                                                ε²·Σ<sub>j</sub> α<sub>k<sub>j</sub></sub></p>
+                                </div>
+
+                                <div class="proof-step">
+                                    <div class="proof-step-title">Step 5: Reach Contradiction</div>
+                                    <p>Since Σα<sub>k</sub> = ∞ (condition 1), we have Σ<sub>j</sub>
+                                        α<sub>k<sub>j</sub></sub> = ∞ as well (subseries of divergent series).</p>
+
+                                    <p>Therefore:</p>
+                                    <p
+                                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                        Σ<sub>j</sub> α<sub>k<sub>j</sub></sub>||∇f(x<sub>k<sub>j</sub></sub>)||² ≥
+                                        ε²·Σ<sub>j</sub> α<sub>k<sub>j</sub></sub> = ∞
+                                    </p>
+
+                                    <p>But this contradicts Step 3, which says the full sum
+                                        Σα<sub>k</sub>||∇f(x<sub>k</sub>)||² < ∞!</p>
+
+                                            <p><strong>Conclusion:</strong> Our assumption was wrong. Therefore, lim
+                                                ||∇f(x<sub>k</sub>)|| = 0. ∎</p>
+
+                                            <div class="proof-step-explanation">
+                                                <strong>Why this works:</strong> Condition 1 (Σα<sub>k</sub> = ∞)
+                                                ensures we make infinite progress. The contradiction shows that if
+                                                gradients stayed bounded away from zero, we'd exceed the bounded sum,
+                                                which is impossible!
+                                            </div>
+                                </div>
+
+                                <div class="proof-step">
+                                    <div class="proof-step-title">Why Condition 2 (Σα<sub>k</sub>² < ∞) is Needed</div>
+                                            <p>Condition 2 isn't directly used in the proof above, but it's crucial for
+                                                more general settings (e.g., stochastic gradient descent).</p>
+
+                                            <p><strong>Intuition:</strong> The quadratic term Lα<sub>k</sub>²/2
+                                                represents "noise" or error accumulation. We need:</p>
+                                            <p
+                                                style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                                Total error ∼ Σ α<sub>k</sub>² < ∞ </p>
+
+                                                    <p>This ensures errors don't accumulate to infinity even though we
+                                                        take infinitely many steps!</p>
+
+                                                    <p><strong>Together:</strong></p>
+                                                    <ul>
+                                                        <li>Σα<sub>k</sub> = ∞: Make infinite progress</li>
+                                                        <li>Σα<sub>k</sub>² < ∞: Errors stay finite</li>
+                                                    </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+            </section>
+
+            <!-- Convergence for Convex Functions -->
+            <section id="convex-convergence">
+                <h2>Convergence for Convex Functions</h2>
+
+                <p>When f is convex (not just smooth), we get a specific convergence rate!</p>
+
+                <div class="theorem-box">
+                    <div class="box-title">Theorem: GD Convergence for Convex + L-Lipschitz Gradient</div>
+                    <p>Assume f is convex, ∇f is L-Lipschitz, and we use constant step size α = 1/L. Then:</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        f(x<sub>k</sub>) - f(x*) ≤ 2L||x₀ - x*||² / k
+                    </p>
+                    <p><strong>Convergence rate:</strong> O(1/k) in function values!</p>
+                    <p>To get ε-optimal: need O(1/ε) iterations</p>
+                </div>
+
+                <div class="collapsible">
+                    <div class="collapsible-header">
+                        <h4>Proof of Convex Convergence Rate</h4>
+                        <span class="collapsible-icon">▼</span>
+                    </div>
+                    <div class="collapsible-content">
+                        <div class="collapsible-inner proof-box">
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 1: Descent Inequality</div>
+                                <p>From Descent Lemma with α = 1/L:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    f(x<sub>k+1</sub>) ≤ f(x<sub>k</sub>) - (1/2L)||∇f(x<sub>k</sub>)||²
+                                </p>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 2: Use Convexity</div>
+                                <p>By convexity: f(x<sub>k</sub>) ≤ f(x*) + ∇f(x<sub>k</sub>)<sup>T</sup>(x<sub>k</sub>
+                                    - x*)</p>
+                                <p>Rearranging: ||∇f(x<sub>k</sub>)||² ≥ (f(x<sub>k</sub>) - f(x*))² / ||x<sub>k</sub> -
+                                    x*||²</p>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 3: Distance to Optimum</div>
+                                <p>||x<sub>k+1</sub> - x*||² = ||x<sub>k</sub> - (1/L)∇f(x<sub>k</sub>) - x*||²</p>
+                                <p>Expanding and using descent:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    ||x<sub>k+1</sub> - x*||² ≤ ||x<sub>k</sub> - x*||² - (1/L)||∇f(x<sub>k</sub>)||²
+                                </p>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 4: Conclude O(1/k)</div>
+                                <p>Summing telescoping inequalities and using convexity gives:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    f(x<sub>k</sub>) - f(x*) ≤ L||x₀ - x*||² / (2k) ∎
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Strongly Convex Functions -->
+            <section id="strongly-convex">
+                <h2>Strongly Convex Functions: Linear Convergence!</h2>
+
+                <p>μ-strong convexity gives us the fastest possible first-order convergence rate!</p>
+
+                <div class="theorem-box">
+                    <div class="box-title">Theorem: GD for μ-Strongly Convex + L-Lipschitz Gradient</div>
+                    <p>Assume f is μ-strongly convex, ∇f is L-Lipschitz, and α = 1/L. Then:</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        ||x<sub>k</sub> - x*||² ≤ (1 - μ/L)<sup>k</sup> ||x₀ - x*||²
+                    </p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        f(x<sub>k</sub>) - f(x*) ≤ (L/2)(1 - μ/L)<sup>k</sup> ||x₀ - x*||²
+                    </p>
+                    <p><strong>LINEAR (geometric) convergence!</strong> Rate constant: ρ = 1 - μ/L</p>
+                    <p><strong>Condition number:</strong> κ = L/μ determines convergence speed</p>
+                    <ul>
+                        <li>κ close to 1: very fast convergence</li>
+                        <li>κ large (ill-conditioned): slow convergence</li>
+                    </ul>
+                </div>
+
+                <div class="collapsible">
+                    <div class="collapsible-header">
+                        <h4>Proof of Linear Convergence for Strongly Convex</h4>
+                        <span class="collapsible-icon">▼</span>
+                    </div>
+                    <div class="collapsible-content">
+                        <div class="collapsible-inner proof-box">
+                            <div class="proof-step">
+                                <div class="proof-step-title">Key Lemma: Co-coercivity</div>
+                                <p>For μ-strongly convex + L-Lipschitz gradient:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    (∇f(x) - ∇f(y))<sup>T</sup>(x - y) ≥ (μL/(μ+L))||x - y||² + (1/(μ+L))||∇f(x) -
+                                    ∇f(y)||²
+                                </p>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 1: Update Rule Analysis</div>
+                                <p>x<sub>k+1</sub> = x<sub>k</sub> - (1/L)∇f(x<sub>k</sub>)</p>
+                                <p>Distance to optimum (where ∇f(x*) = 0):</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    ||x<sub>k+1</sub> - x*||² = ||x<sub>k</sub> - x*||² -
+                                    (2/L)∇f(x<sub>k</sub>)<sup>T</sup>(x<sub>k</sub> - x*) +
+                                    (1/L²)||∇f(x<sub>k</sub>)||²
+                                </p>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 2: Use Strong Convexity</div>
+                                <p>By μ-strong convexity:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    ∇f(x<sub>k</sub>)<sup>T</sup>(x<sub>k</sub> - x*) ≥ f(x<sub>k</sub>) - f(x*) +
+                                    (μ/2)||x<sub>k</sub> - x*||²
+                                </p>
+                                <p>Also: ||∇f(x<sub>k</sub>)||² ≤ L²||x<sub>k</sub> - x*||² (Lipschitz gradient)</p>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 3: Combine Inequalities</div>
+                                <p>Substituting into Step 1:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    ||x<sub>k+1</sub> - x*||² ≤ ||x<sub>k</sub> - x*||² - (2μ/L)||x<sub>k</sub> - x*||²
+                                    + (1/L)||x<sub>k</sub> - x*||²
+                                </p>
+                                <p>Simplifying:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    ||x<sub>k+1</sub> - x*||² ≤ (1 - μ/L)||x<sub>k</sub> - x*||²
+                                </p>
+                                <p>Iterating: ||x<sub>k</sub> - x*||² ≤ (1 - μ/L)<sup>k</sup>||x₀ - x*||² ∎</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Polyak-Lojasiewicz Inequality -->
+            <section id="pl-inequality">
+                <h2>Polyak-Lojasiewicz (PL) Inequality</h2>
+
+                <p>PL inequality gives linear convergence WITHOUT strong convexity!</p>
+
+                <div class="definition-box">
+                    <div class="box-title">Definition: PL Inequality</div>
+                    <p>Function f satisfies the <strong>Polyak-Lojasiewicz inequality</strong> with constant μ > 0 if:
+                    </p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        ½||∇f(x)||² ≥ μ(f(x) - f*) for all x
+                    </p>
+                    <p><strong>Key insight:</strong> This relates gradient size to suboptimality!</p>
+                </div>
+
+                <div class="application-box">
+                    <div class="box-title">PL vs Strong Convexity</div>
+                    <ul>
+                        <li><strong>Strong convexity ⟹ PL:</strong> μ-strongly convex satisfies PL with same μ</li>
+                        <li><strong>PL ⏸ Strong convexity:</strong> Some non-convex functions satisfy PL!</li>
+                        <li><strong>Example:</strong> f(x) = ½||Ax - b||² satisfies PL (with μ = σ<sub>min</sub>²(A))
+                            even if not strongly convex in x!</li>
+                    </ul>
+                </div>
+
+                <div class="theorem-box">
+                    <div class="box-title">Theorem: GD Under PL Inequality</div>
+                    <p>If f satisfies PL with constant μ, ∇f is L-Lipschitz, and α ≤ 1/L, then:</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        f(x<sub>k</sub>) - f* ≤ (1 - αμ)<sup>k</sup>(f(x₀) - f*)
+                    </p>
+                    <p><strong>Linear convergence in function values!</strong></p>
+                </div>
+
+                <div class="collapsible">
+                    <div class="collapsible-header">
+                        <h4>Proof of PL Convergence</h4>
+                        <span class="collapsible-icon">▼</span>
+                    </div>
+                    <div class="collapsible-content">
+                        <div class="collapsible-inner proof-box">
+                            <div class="proof-step">
+                                <div class="proof-step-title">Proof</div>
+                                <p>From descent lemma with α ≤ 1/L:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    f(x<sub>k+1</sub>) ≤ f(x<sub>k</sub>) - α||∇f(x<sub>k</sub>)||² +
+                                    (Lα²/2)||∇f(x<sub>k</sub>)||²
+                                </p>
+                                <p>≤ f(x<sub>k</sub>) - α(1 - Lα/2)||∇f(x<sub>k</sub>)||²</p>
+                                <p>≤ f(x<sub>k</sub>) - (α/2)||∇f(x<sub>k</sub>)||² (when α ≤ 1/L)</p>
+
+                                <p style="margin-top: 1rem;">By PL inequality:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    f(x<sub>k+1</sub>) ≤ f(x<sub>k</sub>) - αμ(f(x<sub>k</sub>) - f*)
+                                </p>
+                                <p>Rearranging:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    f(x<sub>k+1</sub>) - f* ≤ (1 - αμ)(f(x<sub>k</sub>) - f*)
+                                </p>
+                                <p>Iterating gives the result! ∎</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Backtracking Line Search -->
+            <section id="backtracking">
+                <h2>Backtracking Line Search</h2>
+
+                <p>Instead of fixing α, adaptively choose it at each iteration!</p>
+
+                <div class="definition-box">
+                    <div class="box-title">Backtracking (Armijo) Line Search</div>
+                    <p><strong>Parameters:</strong> c ∈ (0, 1) (typically 0.5), τ ∈ (0, 1) (typically 0.5 or 0.8)</p>
+                    <p><strong>Algorithm:</strong></p>
+                    <ol>
+                        <li>Start with α = 1 (or large value)</li>
+                        <li>While f(x - α∇f(x)) > f(x) - cα||∇f(x)||²:
+                            <ul style="margin-left: 1.5rem;">
+                                <li>α ← τα (shrink step size)</li>
+                            </ul>
+                        </li>
+                        <li>Return α</li>
+                    </ol>
+                    <p><strong>Armijo condition:</strong></p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        f(x<sub>k+1</sub>) ≤ f(x<sub>k</sub>) - cα<sub>k</sub>||∇f(x<sub>k</sub>)||²
+                    </p>
+                    <p>Guarantees sufficient decrease!</p>
+                </div>
+
+                <div class="theorem-box">
+                    <div class="box-title">Theorem: Convergence with Backtracking</div>
+                    <p>For Lipschitz gradient function, backtracking terminates in finite iterations with:</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        α<sub>k</sub> ≥ min(1, τ/L)
+                    </p>
+                    <p>Convergence: lim inf ||∇f(x<sub>k</sub>)|| = 0</p>
+                    <p>For μ-strongly convex: linear convergence!</p>
+                </div>
+
+                <div class="application-box">
+                    <div class="box-title">Advantages of Backtracking</div>
+                    <ul>
+                        <li><strong>No need to know L:</strong> Algorithm adapts automatically</li>
+                        <li><strong>Robust:</strong> Works well even when L varies across domain</li>
+                        <li><strong>Practical:</strong> Widely used in real implementations (scipy, PyTorch)</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Gradient Descent with Momentum -->
+            <section id="momentum">
+                <h2>Gradient Descent with Momentum</h2>
+
+                <p>Add "velocity" term to accelerate convergence!</p>
+
+                <div class="definition-box">
+                    <div class="box-title">Heavy Ball Method (Classical Momentum)</div>
+                    <p><strong>Update rule:</strong></p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        v<sub>k+1</sub> = βv<sub>k</sub> - α∇f(x<sub>k</sub>)
+                    </p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        x<sub>k+1</sub> = x<sub>k</sub> + v<sub>k+1</sub>
+                    </p>
+                    <p><strong>Parameters:</strong></p>
+                    <ul>
+                        <li>α > 0: step size (learning rate)</li>
+                        <li>β ∈ [0, 1): momentum parameter (typically 0.9)</li>
+                        <li>v₀ = 0</li>
+                    </ul>
+                </div>
+
+                <div class="application-box">
+                    <div class="box-title">Intuition: Physical Analogy</div>
+                    <p>Imagine a ball rolling down a hill:</p>
+                    <ul>
+                        <li><strong>Gradient:</strong> Force pushing the ball</li>
+                        <li><strong>Momentum:</strong> Ball's velocity accumulates over time</li>
+                        <li><strong>β:</strong> "friction" parameter (β close to 1 = low friction)</li>
+                    </ul>
+                    <p><strong>Benefits:</strong></p>
+                    <ul>
+                        <li>Speeds up convergence in ravines (consistent gradient direction)</li>
+                        <li>Dampens oscillations in high-curvature directions</li>
+                        <li>Can escape shallow local minima (in non-convex case)</li>
+                    </ul>
+                </div>
+
+                <div class="theorem-box">
+                    <div class="box-title">Theorem: Convergence with Momentum</div>
+                    <p>For μ-strongly convex + L-Lipschitz gradient with <strong>properly chosen</strong> α and β:</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        ||x<sub>k</sub> - x*|| ≤ C(1 - √(μ/L))<sup>k</sup>||x₀ - x*||
+                    </p>
+                    <p><strong>Improved rate!</strong> Compare:</p>
+                    <ul>
+                        <li>GD without momentum: (1 - μ/L)<sup>k</sup></li>
+                        <li>GD with momentum: (1 - √(μ/L))<sup>k</sup> (with optimal tuning)</li>
+                    </ul>
+                    <p>For κ = L/μ = 100: √κ = 10 vs κ = 100 (10× improvement!)</p>
+                    <p><strong>Note:</strong> The √(μ/L) rate is achieved with careful parameter selection. In practice,
+                        Nesterov's method (next section) provides this rate with simpler parameter choices.</p>
+                </div>
+            </section>
+
+            <!-- Nesterov's Accelerated Gradient -->
+            <section id="nesterov">
+                <h2>Nesterov's Accelerated Gradient Method</h2>
+
+                <p>Optimal first-order method for smooth convex optimization!</p>
+
+                <div class="definition-box">
+                    <div class="box-title">Nesterov's Accelerated Gradient (NAG)</div>
+                    <p><strong>Update rule:</strong></p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        y<sub>k</sub> = x<sub>k</sub> + β(x<sub>k</sub> - x<sub>k-1</sub>) [look-ahead]
+                    </p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        x<sub>k+1</sub> = y<sub>k</sub> - α∇f(y<sub>k</sub>) [gradient at look-ahead point]
+                    </p>
+                    <p><strong>Key difference from momentum:</strong> Gradient computed at "look-ahead" point
+                        y<sub>k</sub>!</p>
+                </div>
+
+                <div class="theorem-box">
+                    <div class="box-title">Theorem: NAG for Convex Functions</div>
+                    <p>For convex + L-Lipschitz gradient with α = 1/L, β<sub>k</sub> = k/(k+3):</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        f(x<sub>k</sub>) - f* ≤ 2L||x₀ - x*||² / (k+1)²
+                    </p>
+                    <p><strong>O(1/k²) convergence!</strong> Compare to GD's O(1/k)</p>
+                    <p>To get ε-optimal: NAG needs O(1/√ε) vs GD's O(1/ε)</p>
+                </div>
+
+                <div class="theorem-box">
+                    <div class="box-title">Theorem: NAG for Strongly Convex</div>
+                    <p>For μ-strongly convex + L-Lipschitz gradient:</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        f(x<sub>k</sub>) - f* ≤ (L/2)(1 - √(μ/L))<sup>k</sup>||x₀ - x*||²
+                    </p>
+                    <p><strong>Optimal rate for first-order methods!</strong></p>
+                </div>
+
+                <div class="application-box">
+                    <div class="box-title">Why NAG Works: Look-Ahead Intuition</div>
+                    <p>Momentum carries us to approximately x<sub>k</sub> + β(x<sub>k</sub> - x<sub>k-1</sub>)</p>
+                    <p><strong>NAG insight:</strong> Evaluate gradient where we're ABOUT TO GO, not where we are!</p>
+                    <ul>
+                        <li>More accurate direction information</li>
+                        <li>Better error correction</li>
+                        <li>Provably optimal for smooth convex problems</li>
+                    </ul>
+                </div>
+
+                <div class="application-box">
+                    <div class="box-title">Summary: Acceleration Methods Comparison</div>
+                    <table style="width: 100%; margin-top: 1rem;">
+                        <tr style="background: var(--bg-secondary);">
+                            <th style="padding: 0.5rem;">Method</th>
+                            <th style="padding: 0.5rem;">Convex Rate</th>
+                            <th style="padding: 0.5rem;"> Strongly Convex Rate</th>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem;">GD</td>
+                            <td style="padding: 0.5rem;">O(1/k)</td>
+                            <td style="padding: 0.5rem;">(1 - μ/L)<sup>k</sup></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem;">Momentum</td>
+                            <td style="padding: 0.5rem;">O(1/k)</td>
+                            <td style="padding: 0.5rem;">(1 - √(μ/L))<sup>k</sup></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem;"><strong>Nesterov</strong></td>
+                            <td style="padding: 0.5rem;"><strong>O(1/k²)</strong></td>
+                            <td style="padding: 0.5rem;"><strong>(1 - √(μ/L))<sup>k</sup></strong></td>
+                        </tr>
+                    </table>
+                </div>
+            </section>
+
+            <section id="applications">
+                <h2>Practical Implications</h2>
+
+                <div class="application-box">
+                    <div class="box-title">Choosing Step Sizes in Practice</div>
+                    <p><strong>For constant step size:</strong></p>
+                    <ul>
+                        <li>Need to know or estimate L (Lipschitz constant)</li>
+                        <li>Choose α ∈ (0, 2/L), typically α ≈ 1/L for safety</li>
+                        <li>Faster initial progress but may not converge exactly to optimum</li>
+                    </ul>
+
+                    <p><strong>For diminishing step size:</strong></p>
+                    <ul>
+                        <li>Don't need to know L!</li>
+                        <li>Guaranteed convergence to stationary point</li>
+                        <li>Slower in practice, especially early on</li>
+                    </ul>
+
+                    <p><strong>In deep learning:</strong> People often use constant learning rates with decay schedules,
+                        combine with momentum, use adaptive methods (Adam, RMSprop) that automatically adjust step
+                        sizes.</p>
+                </div>
+
+                <div class="application-box">
+                    <div class="box-title">Convergence Rate Interpretation</div>
+                    <p>The O(1/k) convergence rate for gradient descent on smooth functions means:</p>
+                    <ul>
+                        <li>To get ε-optimal: need O(1/ε) iterations</li>
+                        <li>To get 10× more accurate: need 10× more iterations</li>
+                        <li>This is called <strong>sublinear convergence</strong>—relatively slow!</li>
+                    </ul>
+
+                    <p>Compare with Newton's method (next modules): quadratic convergence rate!</p>
+                </div>
+            </section>
+
+            <div
+                style="margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--border); display: flex; justify-content: space-between;">
+                <a href="01-optimality-gradient-descent.html" class="btn btn-secondary">← Module 1: Optimality</a>
+                <a href="03-stochastic-steepest.html" class="btn btn-primary">Next: Stochastic GD →</a>
+            </div>
+        </article>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p>Optimization Theory Crash Course | Module 2</p>
+            <p><button onclick="scrollToTop()"
+                    style="background: none; border: none; color: var(--primary); cursor: pointer; text-decoration: underline;">↑
+                    Back to Top</button></p>
+        </div>
+    </footer>
+
+    <script src="../script.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: "$$", right: "$$", display: true },
+                    { left: "$", right: "$", display: false }
+                ]
+            });
+        });
+    </script>
+</body>
+
+</html>

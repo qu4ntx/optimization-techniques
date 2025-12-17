@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Module 1: Optimality Conditions & Gradient Descent | Optimization Crash Course</title>
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="../styles.css">
+
+    <!-- KaTeX for LaTeX rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="site-header">
+        <div class="container">
+            <div class="site-logo">📊 Optimization Theory</div>
+            <nav class="site-nav">
+                <a href="../index.html">← Home</a>
+                <a href="../index.html#lectures">Lectures</a>
+                <a href="../reference/quick-guide.html">Quick Reference</a>
+                <button id="theme-toggle" class="theme-toggle" onclick="toggleTheme()">🌙 Dark</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container-wide" style="margin-top: 2rem; display: grid; grid-template-columns: 250px 1fr; gap: 2rem;">
+        <!-- Table of Contents Sidebar -->
+        <aside class="toc">
+            <h3>Contents</h3>
+            <ul>
+                <li><a href="#overview">Overview</a></li>
+                <li><a href="#fonc">First-Order Necessary Conditions (FONC)</a></li>
+                <li><a href="#sonc">Second-Order Necessary Conditions (SONC)</a></li>
+                <li><a href="#sosc">Second-Order Sufficient Conditions (SOSC)</a></li>
+                <li><a href="#convex">Convex Functions</a></li>
+                <li><a href="#convex-optimality">Optimality of Convex Functions</a></li>
+                <li><a href="#gradient-descent">Gradient Descent Algorithm</a></li>
+                <li><a href="#applications">Applications</a></li>
+                <li><a href="#examples">Worked Examples</a></li>
+            </ul>
+            <div style="margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+                <button onclick="expandAllProofs()" class="btn btn-secondary"
+                    style="width: 100%; margin-bottom: 0.5rem; padding: 0.5rem;">Expand All</button>
+                <button onclick="collapseAllProofs()" class="btn btn-secondary"
+                    style="width: 100%; padding: 0.5rem;">Collapse All</button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <article>
+            <!-- Header -->
+            <h1>Module 1: Optimality Conditions & Gradient Descent</h1>
+
+            <!-- Overview -->
+            <section id="overview">
+                <h2>Overview</h2>
+                <p>In this module, we build the foundation for understanding optimization algorithms by answering two
+                    fundamental questions:</p>
+                <ol>
+                    <li><strong>How do we know if a point is optimal?</strong> We'll learn sufficient conditions that
+                        guarantee a point is a local minimum.</li>
+                    <li><strong>How do we find optimal points?</strong> We'll introduce the gradient descent algorithm,
+                        one of the most important tools in modern optimization.</li>
+                </ol>
+
+                <div class="application-box">
+                    <div class="box-title">Why This Matters</div>
+                    <p>These foundational concepts appear everywhere in modern technology:</p>
+                    <ul>
+                        <li><strong>Machine Learning:</strong> Training neural networks uses gradient descent to
+                            minimize loss functions</li>
+                        <li><strong>Signal Processing:</strong> Finding optimal filters to denoise signals</li>
+                        <li><strong>Control Theory:</strong> Designing controllers that minimize error</li>
+                        <li><strong>Economics:</strong> Finding equilibrium points in markets</li>
+                    </ul>
+                </div>
+
+                <h3>Learning Objectives</h3>
+                <p>By the end of this module, you will be able to:</p>
+                <ul>
+                    <li>Apply second-order sufficient conditions to verify if a point is a strict local minimum</li>
+                    <li>Understand convex functions and their special optimality properties</li>
+                    <li>Implement and analyze the gradient descent algorithm</li>
+                    <li>Explain why convex optimization is "easier" than general optimization</li>
+                </ul>
+            </section>
+
+            <!-- First-Order Necessary Conditions -->
+            <section id="fonc">
+                <h2>First-Order Necessary Conditions (FONC)</h2>
+
+                <h3>The Starting Point: Where Can Optima Be?</h3>
+                <p>Before we can find optimal points, we need to know where to look! Necessary conditions tell us where
+                    optimal points <em>could</em> be—they eliminate impossible candidates.</p>
+
+                <div class="theorem-box">
+                    <div class="box-title">Theorem: First-Order Necessary Condition (Unconstrained)</div>
+                    <p>If $x^*$ is a <strong>local minimum</strong> of a differentiable function $f: \mathbb{R}^n \to
+                        \mathbb{R}$, then:</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace; margin: 1rem 0;">
+                        ∇f(x*) = 0
+                    </p>
+                    <p><strong>Points where ∇f(x*) = 0 are called stationary points or critical points.</strong></p>
+                </div>
+
+                <h3>Geometric Intuition</h3>
+                <p>Why must the gradient vanish at a local minimum? Think about what ∇f(x) means—it's the direction of
+                    steepest <em>ascent</em>. If ∇f(x*) ≠ 0, we could move in the direction -∇f(x*) to <em>decrease</em>
+                    the function value, contradicting minimality!</p>
+
+                <div class="application-box">
+                    <div class="boxhtml">⚠️ WARNING: FONC for Constrained</div>
+                    <p><strong>Important:</strong> FONC is only necessary, NOT sufficient!</p>
+                    <ul>
+                        <li>∇f(x*) = 0 at local minima ✓</li>
+                        <li>∇f(x*) = 0 at local maxima ✓</li>
+                        <li>∇f(x*) = 0 at saddle points ✓</li>
+                    </ul>
+                    <p>Example: $f(x,y) = x^2 - y^2$ has ∇f(0,0) = 0, but (0,0) is a <strong>saddle point</strong>, not
+                        a minimum!</p>
+                </div>
+
+                <!-- Proof of FONC -->
+                <div class="collapsible">
+                    <div class="collapsible-header">
+                        <h4>Rigorous Proof of FONC</h4>
+                        <span class="collapsible-icon">▼</span>
+                    </div>
+                    <div class="collapsible-content">
+                        <div class="collapsible-inner proof-box">
+                            <div class="proof-step">
+                                <div class="proof-step-title">Proof by Contradiction</div>
+                                <p><strong>Assume:</strong> x* is a local minimum and ∇f(x*) ≠ 0.</p>
+                                <p>Since x* is a local minimum, ∃δ >0 such that f(x) ≥ f(x*) for all x ∈ B(x*, δ).</p>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 1: Choose a Descent Direction</div>
+                                <p>Let d = -∇f(x*). Since ∇f(x*) ≠ 0, we have ||d|| > 0.</p>
+                                <p>This direction d is a <strong>descent direction</strong> because:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    ∇f(x*)<sup>T</sup>d = -||∇f(x*)||² < 0 </p>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 2: Use First-Order Taylor Expansion</div>
+                                <p>For small t > 0:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    f(x* + td) = f(x*) + t·∇f(x*)<sup>T</sup>d + o(t)
+                                </p>
+                                <p>where o(t)/t → 0 as t → 0.</p>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 3: Show Function Decreases</div>
+                                <p>Substituting d = -∇f(x*):</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    f(x* + td) = f(x*) - t||∇f(x*)||² + o(t)
+                                </p>
+                                <p>For sufficiently small t > 0, the linear term dominates, so:</p>
+                                <p st
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    f(x* + td) < f(x*) </p>
+                                        <p>But x* + td ∈ B(x*, δ) for small enough t, <strong>contradicting</strong> x*
+                                            being a local minimum! ∎</p>
+
+                                        <div class="proof-step-explanation">
+                                            <strong>Conclusion:</strong> Our assumption that ∇f(x*) ≠ 0 leads to
+                                            contradiction, so we must have ∇f(x*) = 0.
+                                        </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h3>Example: Finding Stationary Points</h3>
+                <div class="example-box">
+                    <div class="box-title">Example: Applying FONC</div>
+                    <p>Find all stationary points of $f(x, y) = x^3 - 3x + y^2 - 4y$.</p>
+
+                    <p><strong>Solution:</strong></p>
+                    <p>Compute gradient: $\nabla f = [3x^2 - 3, 2y - 4]^T$</p>
+                    <p>Set equal to zero:</p>
+                    <ul>
+                        <li>$3x^2 - 3 = 0$ ⟹ $x = ±1$</li>
+                        <li>$2y - 4 = 0$ ⟹ $y = 2$</li>
+                    </ul>
+                    <p><strong>Stationary points:</strong> $(1, 2)$ and $(-1, 2)$</p>
+                    <p><strong>Note:</strong> We don't yet know if these are minima, maxima, or saddles—we need
+                        SONC/SOSC!</p>
+                </div>
+            </section>
+
+            <!-- Second-Order Necessary Conditions -->
+            <section id="sonc">
+                <h2>Second-Order Necessary Conditions (SONC)</h2>
+
+                <h3>Refining the Search</h3>
+                <p>FONC narrows down candidates to stationary points. SONC gives us more information by examining the
+                    Hessian (second derivatives).</p>
+
+                <div class="theorem-box">
+                    <div class="box-title">Theorem: Second-Order Necessary Condition</div>
+                    <p>If $x^*$ is a <strong>local minimum</strong> of a twice-differentiable function $f$, then:</p>
+                    <ol>
+                        <li>∇f(x*) = 0 (FONC), and</li>
+                        <li>∇²f(x*) ⪰ 0 (the Hessian is positive semidefinite)</li>
+                    </ol>
+                    <p><strong>Positive semidefinite means:</strong> All eigenvalues λᵢ ≥ 0, or equivalently,
+                        d<sup>T</sup>∇²f(x*)d ≥ 0 for all d.</p>
+                </div>
+
+                <h3>Geometric Interpretation</h3>
+                <p>The Hessian ∇²f(x*) describes the <em>curvature</em> of f at x*:</p>
+                <ul>
+                    <li>If ∇²f(x*) ≻ 0 (positive definite): the function curves upward in all directions → likely a
+                        minimum</li>
+                    <li>If ∇²f(x*) ≺ 0 (negative definite): curves downward → likely a maximum</li>
+                    <li>If ∇²f(x*) has mixed signs: some directions curve up, others down → saddle point</li>
+                    <li>If ∇²f(x*) ⪰ 0 but not ≻ 0: we can't conclude (degenerate case)</li>
+                </ul>
+
+                <div class="application-box">
+                    <div class="box-title">Classifying Stationary Points Using Eigenvalues</div>
+                    <p>At a stationary point x* (where ∇f(x*) = 0), examine eigenvalues λᵢ of ∇²f(x*):</p>
+                    <table style="width: 100%; margin-top: 1rem;">
+                        <tr style="background: var(--bg-secondary);">
+                            <th style="padding: 0.5rem;">Eigenvalues</th>
+                            <th style="padding: 0.5rem;">Classification</th>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem;">All λᵢ > 0</td>
+                            <td style="padding: 0.5rem;"><strong>Strict local minimum</strong> (SOSC)</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem;">All λᵢ < 0</td>
+                            <td style="padding: 0.5rem;"><strong>Strict local maximum</strong></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem;">Mixed signs</td>
+                            <td style="padding: 0.5rem;"><strong>Saddle point</strong></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem;">All λᵢ ≥ 0, some = 0</td>
+                            <td style="padding: 0.5rem;"><strong>Inconclusive</strong> (need higher derivatives)</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <!-- Proof of SONC -->
+                <div class="collapsible">
+                    <div class="collapsible-header">
+                        <h4>Proof of SONC</h4>
+                        <span class="collapsible-icon">▼</span>
+                    </div>
+                    <div class="collapsible-content">
+                        <div class="collapsible-inner proof-box">
+                            <div class="proof-step">
+                                <div class="proof-step-title">Proof by Contradiction</div>
+                                <p><strong>Assume:</strong> x* is a local minimum (so ∇f(x*) = 0 by FONC), but ∇²f(x*)
+                                    is NOT positive semidefinite.</p>
+                                <p>Then ∃ direction d such that d<sup>T</sup>∇²f(x*)d < 0.</p>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Second-Order Taylor Expansion</div>
+                                <p>For small t:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    f(x* + td) = f(x*) + t·∇f(x*)<sup>T</sup>d + (t²/2)d<sup>T</sup>∇²f(x*)d + o(t²)
+                                </p>
+                                <p>Since ∇f(x*) = 0:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    f(x* + td) = f(x*) + (t²/2)d<sup>T</sup>∇²f(x*)d + o(t²)
+                                </p>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Contradiction</div>
+                                <p>Since d<sup>T</sup>∇²f(x*)d < 0, for sufficiently small t> 0:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    f(x* + td) < f(x*) </p>
+                                        <p>This contradicts x* being a local minimum! Therefore, ∇²f(x*) ⪰ 0. ∎</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h3>Complete Example: Using FONC + SONC</h3>
+                <div class="example-box">
+                    <div class="box-title">Example: Classifying Stationary Points</div>
+                    <p>For $f(x, y) = x^3 - 3x + y^2 - 4y$, we found stationary points $(1, 2)$ and $(-1, 2)$. Classify
+                        them:</p>
+
+                    <p><strong>Solution:</strong> Compute Hessian:</p>
+                    <p>$\nabla^2 f = \begin{pmatrix} 6x & 0 \\ 0 & 2 \end{pmatrix}$</p>
+
+                    <p><strong>At $(1, 2)$:</strong> $\nabla^2 f(1,2) = \begin{pmatrix} 6 & 0 \\ 0 & 2 \end{pmatrix}$
+                    </p>
+                    <p>Eigenvalues: λ₁ = 6 > 0, λ₂ = 2 > 0</p>
+                    <p><strong>Conclusion:</strong> $(1, 2)$ is a <strong>strict local minimum</strong> (by SOSC)</p>
+
+                    <p><strong>At $(-1, 2)$:</strong> $\nabla^2 f(-1,2) = \begin{pmatrix} -6 & 0 \\ 0 & 2 \end{pmatrix}$
+                    </p>
+                    <p>Eigenvalues: λ₁ = -6 < 0, λ₂=2> 0</p>
+                    <p><strong>Conclusion:</strong> $(-1, 2)$ is a <strong>saddle point</strong> (mixed eigenvalues)</p>
+                </div>
+            </section>
+
+            <!-- Second-Order Sufficient Conditions -->
+            <section id="sosc">
+                <h2>Second-Order Sufficient Conditions (SOSC)</h2>
+
+                <h3>Motivation</h3>
+                <p>In previous sections, you learned about <em>necessary</em> conditions for optimality (FONC, SONC).
+                    These conditions tell us where optimal points <em>could</em> be, but they don't guarantee
+                    optimality. For example, FONC (∇f(x*) = 0) is satisfied at local minima, local maxima, and saddle
+                    points!</p>
+
+                <p>We need <em>sufficient</em> conditions—conditions that guarantee a point is indeed a local minimum.
+                </p>
+
+                <div class="theorem-box">
+                    <div class="box-title">Theorem: Second-Order Sufficient Condition</div>
+                    <p>If a point x* satisfies:</p>
+                    <ol>
+                        <li>∇f(x*) = 0 (first-order condition), and</li>
+                        <li>∇²f(x*) ≻ 0 (the Hessian is positive definite)</li>
+                    </ol>
+                    <p>then x* is a <strong>strict local minimum</strong>.</p>
+
+                    <p style="margin-top: 1rem;"><strong>Note:</strong> Positive definite means all eigenvalues λᵢ > 0,
+                        or equivalently, d<sup>T</sup>∇²f(x*)d > 0 for all d ≠ 0.</p>
+                </div>
+
+                <h3>Comparison: SONC vs SOSC</h3>
+                <div class="application-box">
+                    <div class="box-title">SONC vs SOSC</div>
+                    <table style="width: 100%; margin-top: 1rem;">
+                        <tr style="background: var(--bg-secondary);">
+                            <th style="padding: 0.5rem;"></th>
+                            <th style="padding: 0.5rem;">SONC</th>
+                            <th style="padding: 0.5rem;">SOSC</th>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem;"><strong>Type</strong></td>
+                            <td style="padding: 0.5rem;">Necessary</td>
+                            <td style="padding: 0.5rem;">Sufficient</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem;"><strong>Hessian</strong></td>
+                            <td style="padding: 0.5rem;">∇²f(x*) ⪰ 0 (PSD)</td>
+                            <td style="padding: 0.5rem;">∇²f(x*) ≻ 0 (PD)</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem;"><strong>Use</strong></td>
+                            <td style="padding: 0.5rem;">Eliminates candidates</td>
+                            <td style="padding: 0.5rem;">Confirms minimum</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <h3>Geometric Intuition</h3>
+                <p>Why does positive definiteness of the Hessian guarantee a local minimum? Think about the second-order
+                    Taylor approximation:</p>
+
+                <div
+                    style="background: var(--bg-secondary); padding: 1.5rem; border-radius: var(--radius-lg); margin: 1rem 0;">
+                    <p>f(x) ≈ f(x*) + ∇f(x*)<sup>T</sup>(x - x*) + ½(x - x*)<sup>T</sup>∇²f(x*)(x - x*)</p>
+                </div>
+
+                <p>Near x*, the function f behaves like this quadratic approximation. If:</p>
+                <ul>
+                    <li>∇f(x*) = 0, the linear term vanishes</li>
+                    <li>∇²f(x*) ≻ 0, the quadratic term is always positive</li>
+                </ul>
+                <p>Therefore, f(x) > f(x*) for all x near x* (but x ≠ x*), which is exactly the definition of a strict
+                    local minimum!</p>
+
+                <!-- Proof of SOSC -->
+                <div class="collapsible">
+                    <div class="collapsible-header">
+                        <h4>Rigorous Proof of SOSC</h4>
+                        <span class="collapsible-icon">▼</span>
+                    </div>
+                    <div class="collapsible-content">
+                        <div class="collapsible-inner proof-box">
+                            <p><strong>Goal:</strong> Show that if ∇f(x*) = 0 and ∇²f(x*) ≻ 0, then ∃δ > 0 such that
+                                f(x) > f(x*) for all x ∈ B(x*, δ) \\ {x*}.</p>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 1: Second-Order Taylor Expansion</div>
+                                <p>By Taylor's theorem, for any direction d with ||d|| = 1:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    f(x* + td) = f(x*) + t∇f(x*)<sup>T</sup>d + (t²/2)d<sup>T</sup>∇²f(x*)d + r(t,d)
+                                </p>
+                                <p>where the remainder satisfies r(t,d)/t² → 0 as t → 0.</p>
+
+                                <div class="proof-step-explanation">
+                                    <strong>Why this matters:</strong> The remainder r(t,d) captures higher-order terms.
+                                    The key property is that it becomes negligible compared to t² as t → 0, so the
+                                    quadratic term dominates for small t.
+                                </div>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 2: Simplify Using FONC</div>
+                                <p>Since ∇f(x*) = 0, the linear term disappears:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    f(x* + td) = f(x*) + (t²/2)d<sup>T</sup>∇²f(x*)d + r(t,d)
+                                </p>
+
+                                <div class="proof-step-explanation">
+                                    <strong>Key insight:</strong> This is why we need FONC! Without it, the linear term
+                                    could dominate and prevent us from concluding anything about local behavior.
+                                </div>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 3: Use Positive Definiteness</div>
+                                <p>Since ∇²f(x*) ≻ 0 and the unit sphere S = {d : ||d|| = 1} is compact, the continuous
+                                    function d ↦ d<sup>T</sup>∇²f(x*)d attains its minimum on S. Call this minimum α:
+                                </p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    α = min{d<sup>T</sup>∇²f(x*)d : ||d|| = 1} > 0
+                                </p>
+                                <p>The inequality α > 0 follows from positive definiteness!</p>
+
+                                <div class="proof-step-explanation">
+                                    <strong>Why use the unit sphere?</strong> By restricting to ||d|| = 1, we remove the
+                                    scaling ambiguity. Any non-zero vector can be written as td for some t > 0 and unit
+                                    vector d, so we lose no generality. The compactness of S guarantees the minimum
+                                    exists (Weierstrass theorem), and positive definiteness guarantees α > 0.
+                                </div>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 4: Bound the Quadratic Term</div>
+                                <p>Therefore:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    f(x* + td) ≥ f(x*) + (t²/2)α + r(t,d)
+                                </p>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 5: Handle the Remainder</div>
+                                <p>Since r(t,d)/t² → 0 as t → 0 uniformly over d (because S is compact), we can choose t
+                                    small enough that:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    |r(t,d)| < (t²/4)α </p>
+                                        <p>for all ||d|| = 1.</p>
+
+                                        <div class="proof-step-explanation">
+                                            <strong>Technical detail:</strong> The uniform convergence over the compact
+                                            set S is crucial. We need one value of t that works for ALL directions d
+                                            simultaneously, not just for each d individually.
+                                        </div>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Step 6: Conclude</div>
+                                <p>Combining steps 4 and 5:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    f(x* + td) ≥ f(x*) + (t²/2)α - (t²/4)α = f(x*) + (t²/4)α > f(x*)
+                                </p>
+                                <p>This holds for all unit directions d and all t ∈ (0, δ) for some δ > 0. Therefore,
+                                    f(x) > f(x*) for all x ∈ B(x*, δ) \\ {x*}, proving x* is a strict local minimum. ∎
+                                </p>
+
+                                <div class="proof-step-explanation">
+                                    <strong>What we've shown:</strong> Within a small ball around x*, the function value
+                                    is strictly larger than f(x*) in every direction. This is the definition of a strict
+                                    local minimum!
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Convex Functions -->
+            <section id="convex">
+                <h2>Convex Functions</h2>
+
+                <h3>Why Study Convex Functions?</h3>
+                <p>Convex functions are the "easy" case in optimization. They have beautiful properties that make them
+                    much easier to optimize than general functions. Most importantly, for convex functions:</p>
+                <ul>
+                    <li>Every local minimum is also a global minimum!</li>
+                    <li>First-order conditions (∇f(x*) = 0) are both necessary AND sufficient for optimality</li>
+                    <li>Many efficient algorithms exist with convergence guarantees</li>
+                </ul>
+
+                <div class="definition-box">
+                    <div class="box-title">Definition: Convex Function</div>
+                    <p>A function f: ℝⁿ → ℝ is <strong>convex</strong> if for all x, y ∈ ℝⁿ and all λ ∈ [0,1]:</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace; margin: 1rem 0;">
+                        f(λx + (1-λ)y) ≤ λf(x) + (1-λ)f(y)
+                    </p>
+                    <p><strong>Geometric meaning:</strong> The line segment connecting any two points on the graph of f
+                        lies above (or on) the graph.</p>
+                </div>
+
+                <div class="definition-box">
+                    <div class="box-title">Definition: Strictly Convex Function</div>
+                    <p>A function f is <strong>strictly convex</strong> if the inequality is strict for all x ≠ y and λ
+                        ∈ (0,1):</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace; margin: 1rem 0;">
+                        f(λx + (1-λ)y) < λf(x) + (1-λ)f(y) </p>
+                </div>
+
+                <h3>Equivalent Characterizations</h3>
+                <p>There are several equivalent ways to check if a function is convex:</p>
+
+                <div class="theorem-box">
+                    <div class="box-title">Theorem: First-Order Characterization of Convexity</div>
+                    <p>A differentiable function f is convex if and only if:</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace; margin: 1rem 0;">
+                        f(y) ≥ f(x) + ∇f(x)<sup>T</sup>(y - x) for all x, y
+                    </p>
+                    <p><strong>Interpretation:</strong> The first-order Taylor approximation (tangent line/plane) at any
+                        point x always lies below the function.</p>
+                </div>
+
+                <div class="theorem-box">
+                    <div class="box-title">Theorem: Second-Order Characterization of Convexity</div>
+                    <p>A twice-differentiable function f is:</p>
+                    <ul>
+                        <li><strong>Convex</strong> if and only if ∇²f(x) ⪰ 0 (positive semidefinite) for all x</li>
+                        <li><strong>Strictly convex</strong> if ∇²f(x) ≻ 0 (positive definite) for all x</li>
+                    </ul>
+                    <p><strong>Note:</strong> Positive definite Hessian is sufficient but not necessary for strict
+                        convexity!</p>
+                </div>
+
+                <h3>Examples of Convex Functions</h3>
+                <div class="example-box">
+                    <div class="box-title">Example 1: Quadratic Forms</div>
+                    <p>Consider f(x) = ½x<sup>T</sup>Qx + b<sup>T</sup>x + c where Q is symmetric.</p>
+                    <p><strong>Solution:</strong> The Hessian is ∇²f(x) = Q. Therefore:</p>
+                    <ul>
+                        <li>f is convex if Q ⪰ 0</li>
+                        <li>f is strictly convex if Q ≻ 0</li>
+                    </ul>
+                    <p><strong>Application:</strong> Least squares problems minimize ||Ax - b||² =
+                        x<sup>T</sup>A<sup>T</sup>Ax - 2b<sup>T</sup>A<sup>T</sup>x + b<sup>T</sup>b, which is convex
+                        with Q = A<sup>T</sup>A ⪰ 0.</p>
+                </div>
+
+                <div class="example-box">
+                    <div class="box-title">Example 2: Exponential Function</div>
+                    <p>f(x) = e<sup>ax</sup> for any a ∈ ℝ.</p>
+                    <p><strong>Solution:</strong> f''(x) = a²e<sup>ax</sup> > 0, so f is strictly convex.</p>
+                </div>
+
+                <div class="example-box">
+                    <div class="box-title">Example 3: Norms</div>
+                    <p>All norms are convex functions. For example, ||x||₂ = √(x<sup>T</sup>x) is convex (though not
+                        strictly convex!).</p>
+                </div>
+            </section>
+
+            <!-- Optimality of Convex Functions -->
+            <section id="convex-optimality">
+                <h2>Optimality of Convex Functions</h2>
+
+                <p>The beautiful property of convex functions is that local optimality equals global optimality!</p>
+
+                <div class="theorem-box">
+                    <div class="box-title">Theorem: Local = Global for Convex Functions</div>
+                    <p>If f is convex and x* is a local minimum, then x* is a global minimum.</p>
+                </div>
+
+                <!-- Proof -->
+                <div class="collapsible">
+                    <div class="collapsible-header">
+                        <h4>Proof: Local = Global</h4>
+                        <span class="collapsible-icon">▼</span>
+                    </div>
+                    <div class="collapsible-content">
+                        <div class="collapsible-inner proof-box">
+                            <div class="proof-step">
+                                <div class="proof-step-title">Proof by Contradiction</div>
+                                <p>Assume x* is a local minimum but NOT a global minimum. Then ∃y such that f(y) <
+                                        f(x*).</p>
+
+                                        <p>Consider the line segment from x* to y: x(λ) = λy + (1-λ)x* for λ ∈ [0,1].
+                                        </p>
+
+                                        <p>By convexity of f:</p>
+                                        <p
+                                            style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                            f(x(λ)) ≤ λf(y) + (1-λ)f(x*)
+                                        </p>
+
+                                        <div class="proof-step-explanation">
+                                            <strong>Strategy:</strong> We'll show that points arbitrarily close to x*
+                                            along this line have smaller function values, contradicting the assumption
+                                            that x* is a local minimum.
+                                        </div>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Finding a Contradiction</div>
+                                <p>For small λ > 0:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    f(x(λ)) ≤ λf(y) + (1-λ)f(x*) = f(x*) + λ(f(y) - f(x*)) < f(x*) </p>
+                                        <p>The last inequality holds because f(y) < f(x*) (our assumption) and λ> 0.</p>
+
+                                        <p>But x(λ) → x* as λ → 0, so we can choose λ small enough that x(λ) is in the
+                                            neighborhood where x* is supposed to be a local minimum. This contradicts x*
+                                            being a local minimum!</p>
+
+                                        <div class="proof-step-explanation">
+                                            <strong>The punchline:</strong> We found points arbitrarily close to x* with
+                                            lower function values. This violates the definition of local minimum,
+                                            completing the proof by contradiction. ∎
+                                        </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="theorem-box" style="margin-top: 2rem;">
+                    <div class="box-title">Theorem: First-Order Condition is Sufficient for Convex Functions</div>
+                    <p>If f is convex and differentiable, then:</p>
+                    <p>x* is a global minimum ⟺ ∇f(x*) = 0</p>
+                    <p><strong>This is huge!</strong> For general functions, ∇f(x*) = 0 is only necessary. For convex
+                        functions, it's also sufficient!</p>
+                </div>
+
+                <!-- Proof -->
+                <div class="collapsible">
+                    <div class="collapsible-header">
+                        <h4>Proof: FONC is Sufficient for Convex Functions</h4>
+                        <span class="collapsible-icon">▼</span>
+                    </div>
+                    <div class="collapsible-content">
+                        <div class="collapsible-inner proof-box">
+                            <div class="proof-step">
+                                <div class="proof-step-title">Forward Direction (⟸): Necessary</div>
+                                <p>If x* is a global minimum, then ∇f(x*) = 0 by FONC. This doesn't require convexity.
+                                </p>
+                            </div>
+
+                            <div class="proof-step">
+                                <div class="proof-step-title">Backward Direction (⟹): Sufficient (This requires
+                                    convexity!)</div>
+                                <p>Assume ∇f(x*) = 0. We want to show f(y) ≥ f(x*) for all y.</p>
+
+                                <p>By the first-order characterization of convexity:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    f(y) ≥ f(x*) + ∇f(x*)<sup>T</sup>(y - x*)
+                                </p>
+
+                                <p>Since ∇f(x*) = 0:</p>
+                                <p
+                                    style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                                    f(y) ≥ f(x*)
+                                </p>
+
+                                <p>This holds for all y, so x* is a global minimum! ∎</p>
+
+                                <div class="proof-step-explanation">
+                                    <strong>Key insight:</strong> The first-order characterization of convexity does all
+                                    the work. This elegant proof shows the power of convexity—we get global optimality
+                                    "for free" from just checking the gradient!
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Gradient Descent -->
+            <section id="gradient-descent">
+                <h2>Gradient Descent Algorithm</h2>
+
+                <h3>The Big Idea</h3>
+                <p>Now that we know how to check if a point is optimal (∇f(x*) = 0), the natural question is: <em>How do
+                        we find such points?</em></p>
+
+                <p>The gradient descent algorithm is beautifully simple: start somewhere and repeatedly take small steps
+                    in the direction of steepest descent—the negative gradient!</p>
+
+                <div class="definition-box">
+                    <div class="box-title">Gradient Descent Update Rule</div>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace; margin: 1rem 0;">
+                        x<sub>k+1</sub> = x<sub>k</sub> - α<sub>k</sub>∇f(x<sub>k</sub>)
+                    </p>
+                    <p>where:</p>
+                    <ul>
+                        <li>x<sub>k</sub> is the current iterate</li>
+                        <li>∇f(x<sub>k</sub>) is the gradient at x<sub>k</sub></li>
+                        <li>α<sub>k</sub> > 0 is the step size (or learning rate)</li>
+                    </ul>
+                </div>
+
+                <h3>Geometric Intuition</h3>
+                <p>Why does this work? The gradient ∇f(x) points in the direction of <em>steepest ascent</em>.
+                    Therefore:</p>
+                <ul>
+                    <li>-∇f(x) points in the direction of <em>steepest descent</em></li>
+                    <li>Moving in this direction decreases the function value (locally)</li>
+                    <li>Repeating this process, we hope to reach a minimizer where ∇f(x*) = 0</li>
+                </ul>
+
+                <div class="application-box" style="margin-top: 1.5rem;">
+                    <div class="box-title">Why "Steepest Descent"?</div>
+                    <p>The first-order Taylor approximation tells us:</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        f(x + αd) ≈ f(x) + α∇f(x)<sup>T</sup>d
+                    </p>
+                    <p>To minimize this linear approximation for small α > 0 and ||d|| = 1, we want to minimize
+                        ∇f(x)<sup>T</sup>d.</p>
+                    <p>By Cauchy-Schwarz: ∇f(x)<sup>T</sup>d ≥ -||∇f(x)|| · ||d|| = -||∇f(x)||</p>
+                    <p>Equality holds when d = -∇f(x)/||∇f(x)||, proving that -∇f(x) is the steepest descent direction!
+                    </p>
+                </div>
+
+                <h3>Step Size Rules</h3>
+                <p>The choice of step size α<sub>k</sub> is crucial! Too large: we might overshoot and diverge. Too
+                    small: convergence is very slow. Common choices:</p>
+
+                <ol>
+                    <li><strong>Constant step size:</strong> α<sub>k</sub> = α for all k (simple but requires careful
+                        tuning)</li>
+                    <li><strong>Diminishing step size:</strong> α<sub>k</sub> → 0 but Σα<sub>k</sub> = ∞ (e.g.,
+                        α<sub>k</sub> = 1/k)</li>
+                    <li><strong>Line search:</strong> Choose α<sub>k</sub> to minimize f(x<sub>k</sub> -
+                        α∇f(x<sub>k</sub>))</li>
+                    <li><strong>Armijo rule (backtracking):</strong> Start with large α, shrink until sufficient
+                        decrease condition holds</li>
+                </ol>
+
+                <h3>Convergence Questions</h3>
+                <p>Does gradient descent always converge? If so, where does it converge? These questions depend on:</p>
+                <ul>
+                    <li>Properties of the function f (convex? smooth?)</li>
+                    <li>Choice of step size</li>
+                    <li>Starting point</li>
+                </ul>
+
+                <p>We'll explore these questions deeply in the next module on convergence analysis!</p>
+
+                <div class="example-box">
+                    <div class="box-title">Example: Gradient Descent on a Quadratic</div>
+                    <p>Consider the simple quadratic f(x) = ½x² with starting point x₀ = 1 and constant step size α.</p>
+
+                    <p><strong>Iteration:</strong></p>
+                    <ul>
+                        <li>∇f(x) = x</li>
+                        <li>x<sub>k+1</sub> = x<sub>k</sub> - α·x<sub>k</sub> = (1-α)x<sub>k</sub></li>
+                        <li>x<sub>k</sub> = (1-α)<sup>k</sup>x₀ = (1-α)<sup>k</sup></li>
+                    </ul>
+
+                    <p><strong>Convergence:</strong></p>
+                    <ul>
+                        <li>If 0 < α < 2: |1-α| < 1, so x<sub>k</sub> → 0 (the minimum!)</li>
+                        <li>If α ≥ 2: |1-α| ≥ 1, so x<sub>k</sub> diverges or oscillates</li>
+                    </ul>
+
+                    <p><strong>Lesson:</strong> Even for simple functions, step size matters!</p>
+                </div>
+            </section>
+
+            <!-- Applications -->
+            <section id="applications">
+                <h2>Real-World Applications</h2>
+
+                <div class="application-box">
+                    <div class="box-title">Application 1: Training Neural Networks</div>
+                    <p><strong>Problem:</strong> Given training data {(xᵢ, yᵢ)}, find network parameters θ that minimize
+                        the loss:</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        L(θ) = (1/n)Σᵢ loss(f<sub>θ</sub>(xᵢ), yᵢ)
+                    </p>
+                    <p><strong>Solution:</strong> Gradient descent (or variants like SGD, Adam) to update:</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        θ<sub>k+1</sub> = θ<sub>k</sub> - α∇<sub>θ</sub>L(θ<sub>k</sub>)
+                    </p>
+                    <p>The gradient is computed via backpropagation. This is the workhorse of modern deep learning!</p>
+                </div>
+
+                <div class="application-box">
+                    <div class="box-title">Application 2: Linear Regression (Least Squares)</div>
+                    <p><strong>Problem:</strong> Given data points (xᵢ, yᵢ), find w to minimize:</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        f(w) = Σᵢ(w<sup>T</sup>xᵢ - yᵢ)² = ||Xw - y||²
+                    </p>
+                    <p><strong>Analysis:</strong></p>
+                    <ul>
+                        <li>This is a convex quadratic: ∇²f(w) = 2X<sup>T</sup>X ⪰ 0</li>
+                        <li>∇f(w) = 2X<sup>T</sup>(Xw - y)</li>
+                        <li>FONC gives: X<sup>T</sup>Xw = X<sup>T</sup>y (normal equations)</li>
+                        <li>Since f is convex, this is also sufficient—we get the global minimum!</li>
+                    </ul>
+                    <p><strong>Gradient Descent Updates:</strong></p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        w<sub>k+1</sub> = w<sub>k</sub> - α·2X<sup>T</sup>(Xw<sub>k</sub> - y)
+                    </p>
+                </div>
+
+                <div class="application-box">
+                    <div class="box-title">Application 3: Image Denoising</div>
+                    <p><strong>Problem:</strong> Given noisy image y, recover clean image x by minimizing:</p>
+                    <p
+                        style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-md); font-family: monospace;">
+                        f(x) = ||x - y||² + λ·TV(x)
+                    </p>
+                    <p>where TV(x) is the total variation (promotes smoothness).</p>
+                    <p><strong>Solution:</strong> Gradient descent or variants (proximal gradient methods) are used
+                        extensively in image processing.</p>
+                </div>
+            </section>
+
+            <!-- Navigation -->
+            <div
+                style="margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--border); display: flex; justify-content: space-between;">
+                <a href="../index.html" class="btn btn-secondary">← Back to Home</a>
+                <a href="02-convergence-analysis.html" class="btn btn-primary">Next: Convergence Analysis →</a>
+            </div>
+        </article>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <div class="container">
+            <p>Optimization Theory Crash Course | Module 1</p>
+            <p><button onclick="scrollToTop()"
+                    style="background: none; border: none; color: var(--primary); cursor: pointer; text-decoration: underline;">↑
+                    Back to Top</button></p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="../script.js"></script>
+    <script>
+        // Auto-render LaTeX using KaTeX
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: "$$", right: "$$", display: true },
+                    { left: "$", right: "$", display: false }
+                ]
+            });
+        });
+    </script>
+</body>
+
+</html>

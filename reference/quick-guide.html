@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Quick Reference Guide | Optimization Crash Course</title>
+    <link rel="stylesheet" href="../styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <header class="site-header">
+        <div class="container">
+            <div class="site-logo">📊 Optimization Theory</div>
+            <nav class="site-nav">
+                <a href="../index.html">← Home</a>
+                <a href="../index.html#lectures">Lectures</a>
+                <button id="theme-toggle" class="theme-toggle" onclick="toggleTheme()">🌙 Dark</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <h1>Quick Reference Guide</h1>
+
+        <section>
+            <h2>Key Theorems</h2>
+
+            <div class="theorem-box">
+                <div class="box-title">Second-Order Sufficient Condition (SOSC)</div>
+                <p>If ∇f(x*) = 0 and ∇²f(x*) ≻ 0, then x* is a strict local minimum.</p>
+            </div>
+
+            <div class="theorem-box">
+                <div class="box-title">First-Order Condition for Convex Functions</div>
+                <p>If f is convex, then x* is a global minimum ⟺ ∇f(x*) = 0</p>
+            </div>
+
+            <div class="theorem-box">
+                <div class="box-title">Gradient Descent Convergence</div>
+                <p>If ∇f is L-Lipschitz and 0 < α < 2/L, then lim inf ||∇f(x<sub>k</sub>)|| = 0</p>
+            </div>
+        </section>
+
+        <section>
+            <h2>Key Algorithms</h2>
+
+            <div class="definition-box">
+                <div class="box-title">Gradient Descent</div>
+                <p>x<sub>k+1</sub> = x<sub>k</sub> - α<sub>k</sub>∇f(x<sub>k</sub>)</p>
+            </div>
+
+            <div class="definition-box">
+                <div class="box-title">Newton's Method</div>
+                <p>x<sub>k+1</sub> = x<sub>k</sub> - [∇²f(x<sub>k</sub>)]<sup>-1</sup>∇f(x<sub>k</sub>)</p>
+            </div>
+        </section>
+
+        <section>
+            <h2>When to Use Which Method?</h2>
+
+            <table style="width: 100%; border-collapse: collapse; margin: 2rem 0;">
+                <thead>
+                    <tr style="background: var(--bg-secondary); border-bottom: 2px solid var(--border);">
+                        <th style="padding: 1rem; text-align: left;">Method</th>
+                        <th style="padding: 1rem; text-align: left;">Convergence Rate</th>
+                        <th style="padding: 1rem; text-align: left;">When to Use</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="border-bottom: 1px solid var(--border);">
+                        <td style="padding: 1rem;"><strong>Gradient Descent</strong></td>
+                        <td style="padding: 1rem;">O(1/k)</td>
+                        <td style="padding: 1rem;">Large-scale, simple to implement, each iteration cheap</td>
+                    </tr>
+                    <tr style="border-bottom: 1px solid var(--border);">
+                        <td style="padding: 1rem;"><strong>Newton's Method</strong></td>
+                        <td style="padding: 1rem;">Quadratic</td>
+                        <td style="padding: 1rem;">Small-scale, near solution, can compute Hessian</td>
+                    </tr>
+                    <tr style="border-bottom: 1px solid var(--border);">
+                        <td style="padding: 1rem;"><strong>Quasi-Newton (BFGS)</strong></td>
+                        <td style="padding: 1rem;">Superlinear</td>
+                        <td style="padding: 1rem;">Medium-scale, want Newton speed without Hessian</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 1rem;"><strong>Conjugate Gradient</strong></td>
+                        <td style="padding: 1rem;">O(n) for quadratics</td>
+                        <td style="padding: 1rem;">Large sparse linear systems</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <a href="../index.html" class="btn btn-secondary" style="margin-top: 2rem;">← Back to Home</a>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p>Optimization Theory Crash Course</p>
+        </div>
+    </footer>
+
+    <script src="../script.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 6: Quasi-Newton Methods | Optimization Crash Course</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="site-logo">📊 Optimization Theory</div>
+      <nav class="site-nav">
+        <a href="../index.html">← Home</a>
+        <a href="../index.html#lectures">Lectures</a>
+        <a href="../reference/quick-guide.html">Quick Reference</a>
+        <button id="theme-toggle" class="theme-toggle" onclick="toggleTheme()">🌙 Dark</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container-wide" style="margin-top: 2rem; display: grid; grid-template-columns: 250px 1fr; gap: 2rem;">
+    <aside class="toc">
+      <h3>Contents</h3>
+      <ul>
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#motivation">Motivation</a></li>
+        <li><a href="#secant">Secant Equation</a></li>
+        <li><a href="#dfp">DFP Method</a></li>
+        <li><a href="#bfgs">BFGS Method</a></li>
+        <li><a href="#lbfgs">L-BFGS</a></li>
+        <li><a href="#applications">Applications</a></li>
+      </ul>
+      <div style="margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+        <button onclick="expandAllProofs()" class="btn btn-secondary"
+          style="width: 100%; margin-bottom: 0.5rem; padding: 0.5rem;">Expand All</button>
+        <button onclick="collapseAllProofs()" class="btn btn-secondary" style="width: 100%; padding: 0.5rem;">Collapse
+          All</button>
+      </div>
+    </aside>
+
+    <article>
+      <h1>Module 6: Quasi-Newton Methods</h1>
+
+      <section id="overview">
+        <h2>Overview</h2>
+        <p>Quasi-Newton methods combine the fast convergence of Newton's method with the low per-iteration cost of
+          gradient descent. They approximate the Hessian (or its inverse) using only gradient information!</p>
+
+        <div class="application-box">
+          <div class="box-title">The Sweet Spot</div>
+          <p>Quasi-Newton methods occupy the perfect middle ground:</p>
+          <table style="width: 100%; margin-top: 1rem;">
+            <tr style="background: var(--bg-secondary);">
+              <th style="padding: 0.5rem;">Method</th>
+              <th style="padding: 0.5rem;">Cost/Iteration</th>
+              <th style="padding: 0.5rem;">Convergence Rate</th>
+              <th style="padding: 0.5rem;">Best For</th>
+            </tr>
+            <tr>
+              <td style="padding: 0.5rem;">Gradient Descent</td>
+              <td style="padding: 0.5rem;">$O(n)$</td>
+              <td style="padding: 0.5rem;">Linear</td>
+              <td style="padding: 0.5rem;">Large-scale ($n > 10^4$)</td>
+            </tr>
+            <tr>
+              <td style="padding: 0.5rem;"><strong>Quasi-Newton</strong></td>
+              <td style="padding: 0.5rem;"><strong>$O(n^2)$</strong></td>
+              <td style="padding: 0.5rem;"><strong>Superlinear</strong></td>
+              <td style="padding: 0.5rem;"><strong>Medium ($10^2 < n < 10^4$)</strong>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 0.5rem;">Newton</td>
+              <td style="padding: 0.5rem;">$O(n^3)$</td>
+              <td style="padding: 0.5rem;">Quadratic</td>
+              <td style="padding: 0.5rem;">Small-scale ($n < 100$)</td>
+            </tr>
+          </table>
+        </div>
+
+        <h3>Learning Objectives</h3>
+        <ul>
+          <li>Understand the secant equation that motivates quasi-Newton updates</li>
+          <li>Learn DFP and BFGS update formulas</li>
+          <li>Master L-BFGS for large-scale problems</li>
+          <li>Know when to use each variant</li>
+        </ul>
+      </section>
+
+      <section id="motivation">
+        <h2>Motivation</h2>
+
+        <h3>Newton's Method: Pros and Cons</h3>
+        <p><strong>Advantages:</strong></p>
+        <ul>
+          <li>Quadratic convergence near the solution</li>
+          <li>No step size tuning needed</li>
+        </ul>
+
+        <p><strong>Disadvantages:</strong></p>
+        <ul>
+          <li>Computing $\nabla^2 f(x_k)$ is expensive: $O(n^2)$ storage, often $O(n^3)$ time</li>
+          <li>Solving $\nabla^2 f(x_k) d = -\nabla f(x_k)$ costs $O(n^3)$</li>
+          <li>May not be positive definite far from optimum</li>
+        </ul>
+
+        <p><strong>Quasi-Newton idea:</strong> Build an <em>approximation</em> $H_k \approx \nabla^2 f(x_k)$ using only
+          gradient information!</p>
+      </section>
+
+      <section id="secant">
+        <h2>The Secant Equation</h2>
+
+        <p>From Taylor expansion:</p>
+        <p>$$\nabla f(x_{k+1}) \approx \nabla f(x_k) + \nabla^2 f(x_k)(x_{k+1} - x_k)$$</p>
+
+        <div class="definition-box">
+          <div class="box-title">Secant Equation</div>
+          <p>Define:</p>
+          <ul>
+            <li>$s_k = x_{k+1} - x_k$ (step taken)</li>
+            <li>$y_k = \nabla f(x_{k+1}) - \nabla f(x_k)$ (gradient change)</li>
+          </ul>
+
+          <p>We want $H_{k+1}$ to satisfy the <strong>secant equation</strong>:</p>
+          <p>$$H_{k+1} s_k = y_k$$</p>
+
+          <p>This mimics how the true Hessian behaves!</p>
+        </div>
+
+        <p><strong>Challenge:</strong> The secant equation has $n$ equations but $n^2$ unknowns in $H_{k+1}$. We need
+          additional constraints to determine $H_{k+1}$ uniquely.</p>
+
+        <h3>Quasi-Newton Strategy</h3>
+        <p>Update $H_k \to H_{k+1}$ with a <strong>low-rank update</strong> that:</p>
+        <ol>
+          <li>Satisfies the secant equation $H_{k+1} s_k = y_k$</li>
+          <li>Is symmetric if $H_k$ is symmetric</li>
+          <li>Is positive definite if $H_k$ is positive definite (and $s_k^T y_k > 0$)</li>
+          <li>Changes $H_k$ minimally (closest to $H_k$ in some norm)</li>
+        </ol>
+      </section>
+
+      <section id="dfp">
+        <h2>DFP Method</h2>
+
+        <div class="definition-box">
+          <div class="box-title">DFP (Davidon-Fletcher-Powell) Update</div>
+          <p>Update the <em>inverse Hessian approximation</em> $H_k \approx (\nabla^2 f(x_k))^{-1}$:</p>
+          <p>$$H_{k+1} = H_k - \frac{H_k y_k y_k^T H_k}{y_k^T H_k y_k} + \frac{s_k s_k^T}{s_k^T y_k}$$</p>
+
+          <p>This is a <strong>rank-2 update</strong> (sum of two rank-1 matrices)!</p>
+        </div>
+
+        <h3>Properties of DFP</h3>
+        <ul>
+          <li><strong>Satisfies secant:</strong> $H_{k+1} y_k = s_k$ ✓</li>
+          <li><strong>Symmetric:</strong> If $H_k$ is symmetric, so is $H_{k+1}$ ✓</li>
+          <li><strong>Positive definite:</strong> If $H_k \succ 0$ and $s_k^T y_k > 0$, then $H_{k+1} \succ 0$ ✓</li>
+          <li><strong>For quadratics:</strong> Converges in at most $n$ steps to Newton direction</li>
+        </ul>
+
+        <p><strong>Condition $s_k^T y_k > 0$:</strong> This is automatically satisfied if we use line search with
+          sufficient decrease!</p>
+      </section>
+
+      <section id="bfgs">
+        <h2>BFGS Method</h2>
+
+        <div class="definition-box">
+          <div class="box-title">BFGS (Broyden-Fletcher-Goldfarb-Shanno) Update</div>
+          <p>BFGS updates the <em>inverse Hessian approximation</em>:</p>
+          <p>$$H_{k+1} = \left(I - \frac{s_k y_k^T}{s_k^T y_k}\right) H_k \left(I - \frac{y_k s_k^T}{s_k^T y_k}\right) +
+            \frac{s_k s_k^T}{s_k^T y_k}$$</p>
+
+          <p>Equivalently (more compact form):</p>
+          <p>$$H_{k+1} = H_k - \frac{H_k y_k y_k^T H_k}{y_k^T H_k y_k} + \frac{s_k s_k^T}{s_k^T y_k} + v_k v_k^T$$</p>
+          <p>where $v_k$ is a correction term.</p>
+        </div>
+
+        <h3>Why BFGS is Preferred Over DFP</h3>
+        <div class="application-box">
+          <div class="box-title">BFGS vs DFP</div>
+          <ul>
+            <li><strong>More robust:</strong> BFGS maintains positive definiteness better with inexact line search</li>
+            <li><strong>Faster convergence:</strong> Empirically, BFGS converges in fewer iterations</li>
+            <li><strong>Better conditioning:</strong> Search directions remain descent directions more reliably</li>
+          </ul>
+          <p><strong>Modern practice:</strong> BFGS is the default quasi-Newton method in most software!</p>
+        </div>
+
+        <h3>BFGS Algorithm</h3>
+        <div class="definition-box">
+          <div class="box-title">BFGS with Line Search</div>
+          <p><strong>Initialize:</strong> $x_0$, $H_0 = I$ (or any positive definite matrix)</p>
+          <p><strong>For</strong> $k = 0, 1, 2, \ldots$:</p>
+          <ol>
+            <li>Compute search direction: $d_k = -H_k \nabla f(x_k)$</li>
+            <li>Line search: Find $\alpha_k$ satisfying Wolfe conditions</li>
+            <li>Update: $x_{k+1} = x_k + \alpha_k d_k$</li>
+            <li>Compute $s_k = \alpha_k d_k$, $y_k = \nabla f(x_{k+1}) - \nabla f(x_k)$</li>
+            <li>Update $H_{k+1}$ using BFGS formula</li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="lbfgs">
+        <h2>Limited-Memory BFGS (L-BFGS)</h2>
+
+        <p><strong>Problem:</strong> Storing $H_k \in \mathbb{R}^{n \times n}$ requires $O(n^2)$ memory. For $n = 10^6$,
+          this is infeasible!</p>
+
+        <div class="definition-box">
+          <div class="box-title">L-BFGS Idea</div>
+          <p>Instead of storing $H_k$, store only the last $m$ pairs $\{(s_i, y_i)\}$ (typically $m = 3$ to $20$).</p>
+
+          <p>Compute $H_k \nabla f(x_k)$ implicitly using the two-loop recursion:</p>
+          <p><strong>Memory:</strong> $O(mn)$ instead of $O(n^2)$</p>
+          <p><strong>Cost per iteration:</strong> $O(mn)$ instead of $O(n^2)$</p>
+        </div>
+
+        <h3>L-BFGS Two-Loop Recursion</h3>
+        <div class="definition-box">
+          <div class="box-title">Computing $d = -H_k \nabla f(x_k)$ without forming $H_k$</div>
+          <p><strong>Input:</strong> Gradient $g = \nabla f(x_k)$, stored pairs $\{(s_i, y_i)\}_{i=k-m}^{k-1}$</p>
+
+          <p><strong>First loop</strong> (backward):</p>
+          <p>$$q \leftarrow g$$</p>
+          <p>For $i = k-1, k-2, \ldots, k-m$:</p>
+          <p>$$\rho_i = 1/(y_i^T s_i), \quad \alpha_i = \rho_i s_i^T q, \quad q \leftarrow q - \alpha_i y_i$$</p>
+
+          <p><strong>Initialize:</strong> $r \leftarrow H_0 q$ (often $H_0 = \gamma I$ with $\gamma = s_{k-1}^T y_{k-1}
+            / y_{k-1}^T y_{k-1}$)</p>
+
+          <p><strong>Second loop</strong> (forward):</p>
+          <p>For $i = k-m, k-m+1, \ldots, k-1$:</p>
+          <p>$$\beta = \rho_i y_i^T r, \quad r \leftarrow r + s_i(\alpha_i - \beta)$$</p>
+
+          <p><strong>Output:</strong> $d = -r$</p>
+        </div>
+
+        <h3>When to Use L-BFGS</h3>
+        <ul>
+          <li><strong>Large-scale problems:</strong> $n > 1000$</li>
+          <li><strong>Smooth objectives:</strong> Gradients are cheap to compute</li>
+          <li><strong>Limited memory:</strong> Can't store $n \times n$ matrices</li>
+        </ul>
+
+        <p><strong>Not recommended for:</strong> Non-smooth problems, stochastic gradients (use SGD instead)</p>
+      </section>
+
+      <section id="applications">
+        <h2>Applications</h2>
+
+        <div class="application-box">
+          <div class="box-title">Application 1: Machine Learning (L-BFGS)</div>
+          <p><strong>Problem:</strong> Train logistic regression or neural networks with $n = 10^6$ parameters</p>
+          <p><strong>Solution:</strong> L-BFGS with $m = 10$</p>
+          <ul>
+            <li>Used in SVM training (libSVM)</li>
+            <li>Available in TensorFlow, PyTorch, SciPy</li>
+            <li>Often faster than SGD for small-to-medium datasets</li>
+          </ul>
+        </div>
+
+        <div class="application-box">
+          <div class="box-title">Application 2: Parameter Estimation</div>
+          <p>Fitting models to data by minimizing MSE or log-likelihood:</p>
+          <p>$$\min_\theta \sum_{i=1}^N (y_i - f(x_i; \theta))^2$$</p>
+          <p>BFGS is ideal for smooth, deterministic objectives with $n < 10^4$</p>
+        </div>
+
+        <div class="application-box">
+          <div class="box-title">Application 3: Interior Point Methods</div>
+          <p>Barrier methods solve equality-constrained problems with barrier:</p>
+          <p>$$\min f(x) - \mu \sum \log(x_i)$$</p>
+          <p>Each barrier subproblem can be solved with quasi-Newton!</p>
+        </div>
+      </section>
+
+      <h2>Summary: When to Use Which Method</h2>
+      <table style="width: 100%; border-collapse: collapse; margin: 2rem 0;">
+        <thead>
+          <tr style="background: var(--bg-secondary); border-bottom: 2px solid var(--border);">
+            <th style="padding: 1rem; text-align: left;">Scenario</th>
+            <th style="padding: 1rem; text-align: left;">Best Method</th>
+            <th style="padding: 1rem; text-align: left;">Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom: 1px solid var(--border);">
+            <td style="padding: 1rem;">Very large ($n > 10^6$)</td>
+            <td style="padding: 1rem;">SGD or L-BFGS</td>
+            <td style="padding: 1rem;">Memory constraints</td>
+          </tr>
+          <tr style="border-bottom: 1px solid var(--border);">
+            <td style="padding: 1rem;">Large ($10^4 < n < 10^6$)</td>
+            <td style="padding: 1rem;">L-BFGS</td>
+            <td style="padding: 1rem;">Good balance</td>
+          </tr>
+          <tr style="border-bottom: 1px solid var(--border);">
+            <td style="padding: 1rem;">Medium ($10^2 < n < 10^4$)</td>
+            <td style="padding: 1rem;">BFGS</td>
+            <td style="padding: 1rem;">Fast convergence, reasonable memory</td>
+          </tr>
+          <tr style="border-bottom: 1px solid var(--border);">
+            <td style="padding: 1rem;">Small ($n < 100$)</td>
+            <td style="padding: 1rem;">Newton's method</td>
+            <td style="padding: 1rem;">Quadratic convergence worth the cost</td>
+          </tr>
+          <tr>
+            <td style="padding: 1rem;">Stochastic/noisy gradients</td>
+            <td style="padding: 1rem;">SGD, Adam</td>
+            <td style="padding: 1rem;">Quasi-Newton needs accurate gradients</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div
+        style="margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--border); display: flex; justify-content: space-between;">
+        <a href="05-conjugate-gradient.html" class="btn btn-secondary">← Module 5</a>
+        <a href="07-linear-programming.html" class="btn btn-primary">Next: Linear Programming →</a>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Optimization Theory Crash Course | Module 6</p>
+      <p><button onclick="scrollToTop()"
+          style="background: none; border: none; color: var(--primary); cursor: pointer; text-decoration: underline;">↑
+          Back to Top</button></p>
+    </div>
+  </footer>
+
+  <script src="../script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      renderMathInElement(document.body, {
+        delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+        throwOnError: false
+      });
+    });
+  </script>
+</body>
+
+</html>

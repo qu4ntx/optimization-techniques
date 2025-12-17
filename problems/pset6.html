@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Problem Set 6: Advanced Gradient Methods | Optimization Crash Course</title>
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <header class="site-header">
+        <div class="container">
+            <div class="site-logo">📊 Optimization Theory</div>
+            <nav class="site-nav">
+                <a href="../index.html">← Home</a>
+                <button id="theme-toggle" class="theme-toggle" onclick="toggleTheme()">🌙 Dark</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container" style="margin-top: 2rem;">
+        <h1>Problem Set 6: Advanced Gradient Methods</h1>
+
+        <div class="application-box" style="margin-bottom: 2rem;">
+            <div class="box-title">Topics: Momentum, Adaptive Methods, Proximal Gradient</div>
+            <p>Advanced extensions of gradient descent methods - slightly harder than psets 3-4</p>
+        </div>
+
+        <!-- Problem 1: Heavy Ball Method -->
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 1: Heavy Ball (Momentum) Method</div>
+            <p>The Heavy Ball method for minimizing $f(x) = \frac{1}{2}x^T Qx$ where $Q \succ 0$ is:</p>
+            <p>$$x_{k+1} = x_k - \alpha \nabla f(x_k) + \beta(x_k - x_{k-1})$$</p>
+            <p>(a) Show this can be written as a linear dynamical system in $[x_k, x_{k-1}]^T$</p>
+            <p>(b) For $Q = \text{diag}(\lambda_1, \lambda_2)$ with $\lambda_1 > \lambda_2 > 0$, find conditions on
+                $\alpha, \beta$ for convergence</p>
+            <p>(c) Compare convergence rate to gradient descent without momentum</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>(a) Linear system formulation:</strong></p>
+                    <p>Define state $z_k = \begin{pmatrix} x_k \\ x_{k-1} \end{pmatrix}$</p>
+                    <p>From the update rule:</p>
+                    <p>$$\begin{pmatrix} x_{k+1} \\ x_k \end{pmatrix} = \begin{pmatrix} (1+\beta)I - \alpha Q & -\beta I
+                        \\ I & 0 \end{pmatrix}\begin{pmatrix} x_k \\ x_{k-1} \end{pmatrix}$$</p>
+                    <p>This is $z_{k+1} = Mz_k$ where $M$ is the iteration matrix ✓</p>
+
+                    <p><strong>(b) Convergence conditions:</strong></p>
+                    <p>For $Q = \text{diag}(\lambda_1, \lambda_2)$, the dynamics decouple per coordinate.</p>
+                    <p>For coordinate with eigenvalue $\lambda$, the characteristic equation is:</p>
+                    <p>$$\det\begin{pmatrix} (1+\beta-\alpha\lambda) - r & -\beta \\ 1 & -r \end{pmatrix} = 0$$</p>
+                    <p>$$r^2 - (1+\beta-\alpha\lambda)r + \beta = 0$$</p>
+                    <p>For convergence, need $|r| < 1$ for all roots and all $\lambda \in [\lambda_2, \lambda_1]$.</p>
+                            <p>Optimal choice (Polyak): $\alpha = \frac{4}{(\sqrt{\lambda_1} + \sqrt{\lambda_2})^2}$,
+                                $\beta = \left(\frac{\sqrt{\lambda_1} - \sqrt{\lambda_2}}{\sqrt{\lambda_1} +
+                                \sqrt{\lambda_2}}\right)^2$</p>
+
+                            <p><strong>(c) Convergence comparison:</strong></p>
+                            <p>GD without momentum: rate $\approx 1 - \frac{2\lambda_2}{\lambda_1}$ (slow if $\kappa =
+                                \lambda_1/\lambda_2 \gg 1$)</p>
+                            <p>Heavy Ball (optimal): rate $\approx 1 - \frac{2}{\sqrt{\kappa}}$ (much faster for
+                                ill-conditioned problems!)</p>
+                            <p>Example: $\kappa = 100$ → GD rate $\approx 0.98$, Heavy Ball $\approx 0.8$ (10x faster
+                                per iteration!)</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Problem 2: Adam Optimizer Analysis -->
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 2: Adam Optimizer - Bias Correction</div>
+            <p>Adam maintains exponential moving averages: $m_t = \beta_1 m_{t-1} + (1-\beta_1)g_t$, $v_t = \beta_2
+                v_{t-1} + (1-\beta_2)g_t^2$</p>
+            <p>With $m_0 = v_0 = 0$ and constant gradient $g_t = g$:</p>
+            <p>(a) Compute $\mathbb{E}[m_t]$ and show it's biased (doesn't equal $g$)</p>
+            <p>(b) Show bias-corrected estimator $\hat{m}_t = \frac{m_t}{1-\beta_1^t}$ is unbiased</p>
+            <p>(c) For $\beta_1 = 0.9$, how many iterations until bias $< 1\%$?</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>(a) Computing expectation:</strong></p>
+                    <p>Unrolling the recursion with $g_t = g$:</p>
+                    <p>$$m_t = (1-\beta_1)g\sum_{i=0}^{t-1}\beta_1^i = (1-\beta_1)g \cdot \frac{1-\beta_1^t}{1-\beta_1}
+                        = g(1-\beta_1^t)$$</p>
+                    <p>So $\mathbb{E}[m_t] = g(1-\beta_1^t) \neq g$ for $\beta_1^t > 0$</p>
+                    <p><strong>Biased!</strong> Underestimates by factor $(1-\beta_1^t)$</p>
+
+                    <p><strong>(b) Bias correction:</strong></p>
+                    <p>$$\mathbb{E}[\hat{m}_t] = \mathbb{E}\left[\frac{m_t}{1-\beta_1^t}\right] =
+                        \frac{g(1-\beta_1^t)}{1-\beta_1^t} = g$$</p>
+                    <p><strong>Unbiased</strong> ✓ This is why Adam uses $\hat{m}_t$ instead of $m_t$!</p>
+
+                    <p><strong>(c) Iterations for $<1\%$ bias:</strong>
+                    </p>
+                    <p>Bias = $\beta_1^t$. Need $\beta_1^t < 0.01$</p>
+                            <p>$0.9^t < 0.01$ ⇒ $t\log(0.9) < \log(0.01)$ ⇒ $t> \frac{\log(0.01)}{\log(0.9)} =
+                                    \frac{-4.605}{-0.105} \approx 43.7$</p>
+                            <p><strong>Answer: 44 iterations</strong> (This is why bias correction matters most in early
+                                training!)</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Problem 3: Proximal Gradient Method -->
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 3: Proximal Gradient for LASSO</div>
+            <p>Consider minimizing $f(x) = \frac{1}{2}\|Ax-b\|^2 + \lambda\|x\|_1$ (LASSO regression)</p>
+            <p>(a) Show this is $g(x) + h(x)$ where $g$ is smooth and $h$ is proximal-friendly</p>
+            <p>(b) Derive the proximal operator $\text{prox}_{\alpha h}(y) = \arg\min_x h(x) +
+                \frac{1}{2\alpha}\|x-y\|^2$ for $h(x) = \lambda\|x\|_1$</p>
+            <p>(c) Write the proximal gradient update and identify it as a known algorithm</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>(a) Decomposition:</strong></p>
+                    <p>$g(x) = \frac{1}{2}\|Ax-b\|^2$ (smooth, differentiable, $\nabla g(x) = A^T(Ax-b)$)</p>
+                    <p>$h(x) = \lambda\|x\|_1$ (non-smooth but proximal-friendly) ✓</p>
+
+                    <p><strong>(b) Proximal operator for $\ell_1$ norm:</strong></p>
+                    <p>Need to solve: $\min_x \lambda\|x\|_1 + \frac{1}{2\alpha}\|x-y\|^2$</p>
+                    <p>This separates by coordinates: $\min_{x_i} \lambda|x_i| + \frac{1}{2\alpha}(x_i - y_i)^2$</p>
+                    <p>By calculus (subdifferential): optimal $x_i^* = \text{sign}(y_i)\max(|y_i| - \alpha\lambda, 0)$
+                    </p>
+                    <p>This is the <strong>soft-thresholding operator</strong>:</p>
+                    <p>$$[\text{prox}_{\alpha h}(y)]_i = \text{S}_{\alpha\lambda}(y_i) = \begin{cases} y_i -
+                        \alpha\lambda & \text{if } y_i > \alpha\lambda \\ 0 & \text{if } |y_i| \leq \alpha\lambda \\ y_i
+                        + \alpha\lambda & \text{if } y_i < -\alpha\lambda \end{cases}$$</p>
+
+                            <p><strong>(c) Proximal gradient update:</strong></p>
+                            <p>$$x_{k+1} = \text{prox}_{\alpha h}(x_k - \alpha \nabla g(x_k))$$</p>
+                            <p>$$= \text{S}_{\alpha\lambda}(x_k - \alpha A^T(Ax_k - b))$$</p>
+                            <p><strong>This is ISTA</strong> (Iterative Soft-Thresholding Algorithm) for LASSO! ✓</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add 2 more challenging problems... -->
+        <!-- Problem 4: Nesterov Acceleration -->
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 4: Nesterov's Accelerated Gradient</div>
+            <p>Nesterov's method uses "look-ahead" gradient:</p>
+            <p>$$y_k = x_k + \frac{k-1}{k+2}(x_k - x_{k-1})$$</p>
+            <p>$$x_{k+1} = y_k - \alpha \nabla f(y_k)$$</p>
+            <p>(a) Show that for strongly convex $f$, this achieves $O(e^{-k\sqrt{\mu/L}})$ convergence</p>
+            <p>(b) Compare to standard GD rate of $O(e^{-k\mu/L})$ - when is acceleration significant?</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>(a) Convergence rate (sketch):</strong></p>
+                    <p>The momentum extrapolation correct: $\beta_k = \frac{k-1}{k+2} \approx 1 - \frac{3}{k}$ for large
+                        $k$</p>
+                    <p>This creates an "inertia" term that accelerates descent</p>
+                    <p>For $\mu$-strongly convex, $L$-smooth $f$ with optimal $\alpha = 1/L$:</p>
+                    <p>$$\|x_k - x^*\| \leq C \cdot \exp\left(-k\frac{\sqrt{\mu/L}}{2}\right) \cdot \|x_0 - x^*\|$$</p>
+                    <p>Rate: $r \approx \exp(-\sqrt{\mu/L})$ per iteration</p>
+
+                    <p><strong>(b) Comparison with GD:</strong></p>
+                    <p>Standard GD: $r_{GD} \approx 1 - \mu/L = \exp(-\mu/L)$ for small $\mu/L$</p>
+                    <p>Nesterov: $r_{NAG} \approx \exp(-\sqrt{\mu/L})$</p>
+                    <p>Condition number $\kappa = L/\mu$. Taking logs:</p>
+                    <p>GD needs $O(\kappa \log(1/\epsilon))$ iterations</p>
+                    <p>NAG needs $O(\sqrt{\kappa} \log(1/\epsilon))$ iterations</p>
+                    <p><strong>Example:</strong> $\kappa = 10000$ → GD: 10000 iters, NAG: 100 iters (100x speedup!)</p>
+                    <p><strong>Acceleration is crucial</strong> for ill-conditioned problems!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Problem 5: AdaGrad Convergence -->
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 5: AdaGrad Anisotropic Scaling</div>
+            <p>AdaGrad accumulates squared gradients: $G_t = G_{t-1} + g_t g_t^T$ (diagonal approximation: $G_{t,ii} =
+                \sum_{s=1}^t g_{s,i}^2$)</p>
+            <p>Update: $x_{t+1} = x_t - \alpha G_t^{-1/2} g_t$ (component-wise: $x_{t+1,i} = x_t,i -
+                \frac{\alpha}{\sqrt{G_{t,ii} + \epsilon}}g_{t,i}$)</p>
+            <p>(a) For coordinates with $g_{t,i} = c_i$ (constant), compute the effective learning rate at iteration $t$
+            </p>
+            <p>(b) Show that frequently updated coordinates get smaller learning rates</p>
+            <p>(c) Why might this be better than vanilla SGD for sparse features?</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>(a) Effective learning rate:</strong></p>
+                    <p>$G_{t,ii} = \sum_{s=1}^t c_i^2 = tc_i^2$</p>
+                    <p>Effective LR for coordinate $i$: $\alpha_{t,i} = \frac{\alpha}{\sqrt{tc_i^2}} =
+                        \frac{\alpha}{c_i\sqrt{t}}$</p>
+                    <p>Decays as $O(1/\sqrt{t})$ - slower than scheduled decay!</p>
+
+                    <p><strong>(b) Frequently vs rarely updated:</strong></p>
+                    <p>Large $|c_i|$ (frequent large gradients) → small $1/c_i$ → slower learning</p>
+                    <p>Small $|c_i|$ (rare/small gradients) → large $1/c_i$ → faster learning</p>
+                    <p><strong>AdaGrad automatically balances coordinate-wise learning rates!</strong></p>
+
+                    <p><strong>(c) Advantage for sparse features:</strong></p>
+                    <p>In sparse data (NLP, recommendations), most features are zero most of the time</p>
+                    <p>- Dense features (appear often): large $G_{ii}$ → small LR → stable</p>
+                    <p>- Sparse features (appear rarely): small $G_{ii}$ → large LR → learn quickly when they appear!
+                    </p>
+                    <p>This is why AdaGrad was revolutionary for Google's large-scale ML (before Adam)</p>
+                </div>
+            </div>
+        </div>
+
+        <div
+            style="margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--border); display: flex; justify-content: space-between;">
+            <a href="pset5.html" class="btn btn-secondary">← Problem Set 5</a>
+            <a href="pset7.html" class="btn btn-primary">Next: Problem Set 7 →</a>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p>Optimization Theory Crash Course | Problem Set 6</p>
+        </div>
+    </footer>
+
+    <script src="../script.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+                throwOnError: false
+            });
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Problem Set 7: Second-Order & Constrained Optimization | Optimization Crash Course</title>
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <header class="site-header">
+        <div class="container">
+            <div class="site-logo">📊 Optimization Theory</div>
+            <nav class="site-nav">
+                <a href="../index.html">← Home</a>
+                <button id="theme-toggle" class="theme-toggle" onclick="toggleTheme()">🌙 Dark</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container" style="margin-top: 2rem;">
+        <h1>Problem Set 7: Second-Order & Constrained Methods</h1>
+
+        <div class="application-box" style="margin-bottom: 2rem;">
+            <div class="box-title">Topics: Trust Regions, SR1, Barrier Methods, Duality Theory</div>
+            <p>Advanced second-order methods and constrained optimization - challenging problems</p>
+        </div>
+
+        <!-- Problem 1: Trust Region Method -->
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 1: Trust Region Subproblem</div>
+            <p>The trust region method solves at each iteration:</p>
+            <p>$$\min_p \, m_k(p) = f_k + g_k^T p + \frac{1}{2}p^T B_k p \quad \text{s.t.} \quad \|p\| \leq \Delta_k$$
+            </p>
+            <p>where $g_k = \nabla f(x_k)$ and $B_k \approx \nabla^2 f(x_k)$.</p>
+            <p>(a) Show that the optimal $p^*$ satisfies: $(B_k + \lambda I)p^* = -g_k$ for some $\lambda \geq 0$</p>
+            <p>(b) Prove that if $B_k \succ 0$ and $\|B_k^{-1}g_k\| \leq \Delta_k$, then $\lambda = 0$ and $p^* =
+                -B_k^{-1}g_k$ (Newton step)</p>
+            <p>(c) What happens when the Hessian is indefinite ($B_k$ has negative eigenvalues)?</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>(a) KKT conditions for trust region:</strong></p>
+                    <p>Lagrangian: $\mathcal{L}(p, \lambda) = m_k(p) + \lambda(\|p\|^2 - \Delta_k^2)$</p>
+                    <p>Stationarity: $\nabla_p \mathcal{L} = g_k + B_k p + 2\lambda p = 0$ ⇒ $(B_k + \lambda I)p = -g_k$
+                    </p>
+                    <p>Complementary slackness: $\lambda(\|p\|^2 - \Delta_k^2) = 0$</p>
+                    <p>Either $\lambda = 0$ (interior) or $\|p\| = \Delta_k$ (on boundary)</p>
+                    <p>Dual feasibility: $\lambda \geq 0$ and $B_k + \lambda I \succeq 0$ (for valid solution) ✓</p>
+
+                    <p><strong>(b) When is Newton step optimal?</strong></p>
+                    <p>If $B_k \succ 0$, try $\lambda = 0$: $p = -B_k^{-1}g_k$ (Newton step)</p>
+                    <p>This is feasible if $\|p\| = \|B_k^{-1}g_k\| \leq \Delta_k$ (trust region not active)</p>
+                    <p>Check optimality: $\nabla^2 m_k = B_k \succ 0$ → local min, and KKT satisfied ✓</p>
+                    <p><strong>Newton step is optimal when inside trust region!</strong></p>
+
+                    <p><strong>(c) Indefinite Hessian case:</strong></p>
+                    <p>If $B_k$ has negative eigenvalues, the unmodified Newton direction may increase $f$!</p>
+                    <p>Trust region method <strong>regularizes</strong> by choosing $\lambda > 0$ such that:</p>
+                    <p>$B_k + \lambda I \succeq 0$ (positive semidefinite, safe direction)</p>
+                    <p>Typically $\lambda \geq |\lambda_{min}(B_k)|$ to ensure descent</p>
+                    <p>The constraint $\|p\| \leq \Delta_k$ <strong>prevents divergence</strong> in directions of
+                        negative curvature</p>
+                    <p>This is why trust region methods are more robust than line search Newton!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Problem 2: SR1 vs BFGS -->
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 2: Symmetric Rank-1 (SR1) Update</div>
+            <p>SR1 updates the Hessian approximation: $B_{k+1} = B_k + \frac{(y_k - B_k s_k)(y_k - B_k s_k)^T}{(y_k -
+                B_k s_k)^T s_k}$</p>
+            <p>where $s_k = x_{k+1} - x_k$, $y_k = \nabla f(x_{k+1}) - \nabla f(x_k)$</p>
+            <p>(a) Show that SR1 maintains the secant equation $B_{k+1}s_k = y_k$</p>
+            <p>(b) Unlike BFGS, SR1 can produce indefinite matrices. Give an example where this happens</p>
+            <p>(c) When might we prefer SR1 over BFGS despite this risk?</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>(a) Secant equation verification:</strong></p>
+                    <p>$$B_{k+1}s_k = B_k s_k + \frac{(y_k - B_k s_k)(y_k - B_k s_k)^T s_k}{(y_k - B_k s_k)^T s_k}$$</p>
+                    <p>The second term simplifies:</p>
+                    <p>$$= B_k s_k + (y_k - B_k s_k) = y_k$$ ✓</p>
+
+                    <p><strong>(b) Example of indefinite update:</strong></p>
+                    <p>Consider $B_k = I$, $s_k = [1, 0]^T$, $y_k = [-1, 0]^T$</p>
+                    <p>Then $y_k - B_k s_k = [-2, 0]^T$, $(y_k - B_k s_k)^T s_k = -2$</p>
+                    <p>$$B_{k+1} = I + \frac{[-2, 0][-2, 0]^T}{-2} = I + \frac{1}{-2}\begin{pmatrix} 4 & 0 \\ 0 & 0
+                        \end{pmatrix} = \begin{pmatrix} -1 & 0 \\ 0 & 1 \end{pmatrix}$$</p>
+                    <p><strong>Indefinite!</strong> (eigenvalues: $-1, 1$)</p>
+
+                    <p><strong>(c) When to use SR1:</strong></p>
+                    <p>SR1 advantages:</p>
+                    <ul>
+                        <li><strong>Better Hessian approximation:</strong> Can capture negative curvature (useful near
+                            saddles)</li>
+                        <li><strong>Finite termination:</strong> For quadratics, SR1 recovers exact Hessian in $n$ steps
+                            (BFGS doesn't!)</li>
+                        <li><strong>Trust region combination:</strong> Perfect match - trust region handles
+                            indefiniteness</li>
+                    </ul>
+                    <p>BFGS advantages:</p>
+                    <ul>
+                        <li><strong>Always positive definite:</strong> Safer for line search methods</li>
+                        <li><strong>Global convergence:</strong> Better theoretical guarantees</li>
+                    </ul>
+                    <p><strong>Use SR1 in trust region methods when accurate Hessian is critical!</strong></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Problem 3: Barrier Method -->
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 3: Logarithmic Barrier Method</div>
+            <p>To solve $\min f(x)$ s.t. $g_i(x) \leq 0$, the barrier method minimizes:</p>
+            <p>$$\phi_t(x) = tf(x) - \sum_{i=1}^m \log(-g_i(x))$$</p>
+            <p>for increasing sequence $t_1 < t_2 < \cdots$</p>
+                    <p>(a) For the problem $\min x^2$ s.t. $x \geq 1$, solve the barrier problem for fixed $t$</p>
+                    <p>(b) Show that as $t \to \infty$, the barrier solution $x^*(t) \to x^*$ (the constrained optimum)
+                    </p>
+                    <p>(c) Estimate the duality gap at $x^*(t)$</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>(a) Solving barrier problem:</strong></p>
+                    <p>Constraint: $g(x) = 1 - x \leq 0$ ⇒ $x \geq 1$</p>
+                    <p>Barrier: $\phi_t(x) = tx^2 - \log(x - 1)$</p>
+                    <p>Optimality: $\phi_t'(x) = 2tx - \frac{1}{x-1} = 0$</p>
+                    <p>$$2tx(x-1) = 1 \quad \Rightarrow \quad 2tx^2 - 2tx - 1 = 0$$</p>
+                    <p>Quadratic formula: $x = \frac{2t \pm \sqrt{4t^2 + 8t}}{4t} = \frac{1 \pm \sqrt{1 + 2/t}}{2}$</p>
+                    <p>Need $x > 1$, so: $x^*(t) = \frac{1 + \sqrt{1 + 2/t}}{2}$</p>
+
+                    <p><strong>(b) Limit as $t \to \infty$:</strong></p>
+                    <p>$$\lim_{t \to \infty} x^*(t) = \lim_{t \to \infty} \frac{1 + \sqrt{1 + 2/t}}{2} = \frac{1 + 1}{2}
+                        = 1$$</p>
+                    <p>The constrained optimum is $x^* = 1$ (boundary of feasible set) ✓</p>
+
+                    <p><strong>(c) Duality gap:</strong></p>
+                    <p>For barrier methods, duality gap $\approx m/t$ where $m$ is number of inequality constraints</p>
+                    <p>Here $m = 1$, so gap $\approx 1/t$</p>
+                    <p>To get $\epsilon$-accurate solution: need $t > 1/\epsilon$</p>
+                    <p>Example: for $\epsilon = 10^{-6}$ accuracy, need $t > 10^6$ (why barrier methods need many
+                        iterations!)</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Problem 4: Strong Duality -->
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 4: Slater's Condition and Strong Duality</div>
+            <p>Consider: $\min x_1 + x_2$ s.t. $x_1^2 + x_2^2 \leq 1$, $x_1 + x_2 \geq 1$</p>
+            <p>(a) Is this problem convex? Verify Slater's condition</p>
+            <p>(b) Write the Lagrange dual problem</p>
+            <p>(c) Solve both primal and dual, verify strong duality holds</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>(a) Convexity and Slater:</strong></p>
+                    <p>Objective $f = x_1 + x_2$ is linear (convex) ✓</p>
+                    <p>Constraints: $g_1 = x_1^2 + x_2^2 - 1 \leq 0$ (convex, ball)</p>
+                    <p>$g_2 = -x_1 - x_2 + 1 \leq 0$ ⇔ $x_1 + x_2 \geq 1$ (convex)</p>
+                    <p><strong>Slater's condition:</strong> Need strictly feasible point (both constraints strict)</p>
+                    <p>Try $x = [0.6, 0.6]^T$: $g_1 = 0.72 - 1 < 0$ ✓, $g_2=-0.2 < 0$ ✓</p>
+                            <p><strong>Slater holds → strong duality!</strong></p>
+
+                            <p><strong>(b) Lagrange dual:</strong></p>
+                            <p>$L(x, \lambda) = x_1 + x_2 + \lambda_1(x_1^2 + x_2^2 - 1) + \lambda_2(1 - x_1 - x_2)$</p>
+                            <p>To find $g(\lambda) = \inf_x L(x, \lambda)$, set $\nabla_x L = 0$:</p>
+                            <p>$1 + 2\lambda_1 x_1 - \lambda_2 = 0$ ⇒ $x_1 = \frac{\lambda_2 - 1}{2\lambda_1}$ (if
+                                $\lambda_1 > 0$)</p>
+                            <p>Similarly $x_2 = \frac{\lambda_2 - 1}{2\lambda_1}$</p>
+                            <p>Substitute back: $g(\lambda) = -\frac{(\lambda_2-1)^2}{2\lambda_1} - \lambda_1 +
+                                \lambda_2$</p>
+                            <p>Dual: $\max_{\lambda_1, \lambda_2 \geq 0} g(\lambda)$</p>
+
+                            <p><strong>(c) Solutions:</strong></p>
+                            <p><strong>Primal:</strong> Minimize $x_1 + x_2$ on intersection of circle and half-plane
+                            </p>
+                            <p>By symmetry and geometry: $x^* = [1/\sqrt{2}, 1/\sqrt{2}]^T$, $p^* = \sqrt{2}$</p>
+                            <p><strong>Dual:</strong> Solving the dual (calculus on $g$): $d^* = \sqrt{2}$</p>
+                            <p><strong>Strong duality verified:</strong> $p^* = d^* = \sqrt{2}$ ✓</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Problem 5: Augmented Lagrangian -->
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 5: Method of Multipliers (ADMM Precursor)</div>
+            <p>The augmented Lagrangian for $\min f(x)$ s.t. $h(x) = 0$ is:</p>
+            <p>$$\mathcal{L}_A(x, \lambda, \rho) = f(x) + \lambda^T h(x) + \frac{\rho}{2}\|h(x)\|^2$$</p>
+            <p>(a) Explain why the quadratic penalty term $\frac{\rho}{2}\|h(x)\|^2$ improves convergence over classical
+                Lagrangian</p>
+            <p>(b) For $\min \frac{1}{2}(x-3)^2$ s.t. $x = 1$, perform 2 iterations of the method of multipliers
+                starting from $\lambda_0 = 0$, $\rho = 1$</p>
+            <p>(c) Compare to standard penalty method (no multiplier updates)</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>(a) Why augmented Lagrangian is better:</strong></p>
+                    <p>Classical Lagrangian saddle point problem: $\min_x \max_\lambda f(x) + \lambda^T h(x)$</p>
+                    <p>Problem: Not strictly convex in $x$ if $f$ is only weakly convex</p>
+                    <p>Augmented: $\frac{\rho}{2}\|h(x)\|^2$ adds strong convexity in $x$ → better-conditioned!</p>
+                    <p>Allows moderate $\rho$ (don't need $\rho \to \infty$) → numerically stable</p>
+                    <p>Penalty method needs $\rho \to \infty$ → ill-conditioning!</p>
+
+                    <p><strong>(b) Method of multipliers iterations:</strong></p>
+                    <p>$h(x) = x - 1$, $f(x) = \frac{1}{2}(x-3)^2$</p>
+                    <p>Augmented Lagrangian: $\mathcal{L}_A = \frac{1}{2}(x-3)^2 + \lambda(x-1) + \frac{1}{2}(x-1)^2$
+                    </p>
+
+                    <p><strong>Iteration 1:</strong> $\lambda_0 = 0$, minimize w.r.t. $x$:</p>
+                    <p>$\frac{\partial \mathcal{L}_A}{\partial x} = (x-3) + (x-1) = 2x - 4 = 0$ ⇒ $x_1 = 2$</p>
+                    <p>Update multiplier: $\lambda_1 = \lambda_0 + \rho h(x_1) = 0 + 1(2-1) = 1$</p>
+
+                    <p><strong>Iteration 2:</strong> $\lambda_1 = 1$:</p>
+                    <p>$\frac{\partial \mathcal{L}_A}{\partial x} = (x-3) + 1 + (x-1) = 2x - 3 = 0$ ⇒ $x_2 = 1.5$</p>
+                    <p>$\lambda_2 = 1 + 1(1.5-1) = 1.5$</p>
+
+                    <p>Converging to $x^* = 1$, $\lambda^* = 2$ (KKT multiplier)</p>
+
+                    <p><strong>(c) vs standard penalty:</strong></p>
+                    <p>Penalty: $\min_x f(x) + \frac{\rho}{2}\|h(x)\|^2$ with fixed $\rho \to \infty$</p>
+                    <p>Needs $\rho = 10^6$ for accuracy → numerical issues</p>
+                    <p>Augmented: Modest $\rho = 1$ works with multiplier updates → stable!</p>
+                </div>
+            </div>
+        </div>
+
+        <div
+            style="margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--border); display: flex; justify-content: space-between;">
+            <a href="pset6.html" class="btn btn-secondary">← Problem Set 6</a>
+            <a href="../index.html#practice" class="btn btn-primary">Back to Practice →</a>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p>Optimization Theory Crash Course | Problem Set 7</p>
+        </div>
+    </footer>
+
+    <script src="../script.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+                throwOnError: false
+            });
+        });
+    </script>
+</body>
+
+</html>

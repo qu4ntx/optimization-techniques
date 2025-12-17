@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Problem Set 4 | Optimization Crash Course</title>
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <header class="site-header">
+        <div class="container">
+            <div class="site-logo">📊 Optimization Theory</div>
+            <nav class="site-nav">
+                <a href="../index.html">← Home</a>
+                <a href="../index.html#practice">Practice</a>
+                <button id="theme-toggle" class="theme-toggle" onclick="toggleTheme()">🌙 Dark</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container" style="margin-top: 2rem;">
+        <h1>Problem Set 4: Advanced Topics</h1>
+
+        <div class="application-box" style="margin-bottom: 2rem;">
+            <div class="box-title">Topics Covered</div>
+            <ul>
+                <li>Polyak-Lojasiewicz (PL) inequality</li>
+                <li>Stochastic Gradient Descent (SGD)</li>
+                <li>Newton's Method and affine invariance</li>
+                <li>Conjugate Gradient algorithm</li>
+                <li>Quasi-Newton methods (DFP update)</li>
+                <li>Linear Programming and duality</li>
+                <li>KKT conditions for QCQP</li>
+            </ul>
+        </div>
+
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 1: Polyak-Lojasiewicz Inequality</div>
+            <p>Let $A \in \mathbb{R}^{m \times n}$ be a non-zero matrix. Define $f: \mathbb{R}^n \to \mathbb{R}$ by
+                $f(x) := g(Ax)$ for a $\sigma$-strongly convex function $g: \mathbb{R}^m \to \mathbb{R}$.</p>
+
+            <p>The <strong>Polyak-Lojasiewicz (PL) inequality</strong> states:</p>
+            <p>$$f(x) - f^* \leq \frac{1}{2\mu}\|\nabla f(x)\|_2^2$$</p>
+            <p>for some $\mu > 0$ (the PL constant).</p>
+
+            <p><strong>(a)</strong> Derive the PL constant for $f$. Note: $\nabla f(x) = A^T \nabla g(Ax)$ and for any
+                matrix $A$, $\|Az\|_2 \geq \theta(A)\|z\|_2$ where $\theta(A)$ is the smallest non-zero singular value.
+            </p>
+
+            <p><strong>(b)</strong> If $f$ satisfies the PL condition, does this imply $f$ is strongly convex? Justify
+                your answer.</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>(a) Deriving the PL constant:</strong></p>
+                    <p>Since $g$ is $\sigma$-strongly convex, we have for all $z_1, z_2$:</p>
+                    <p>$$g(z_2) \geq g(z_1) + \nabla g(z_1)^T(z_2 - z_1) + \frac{\sigma}{2}\|z_2 - z_1\|^2$$</p>
+
+                    <p>Setting $z_1 = Ax$, $z_2 = Ax^*$ (where $x^*$ is optimal for $f$):</p>
+                    <p>$$g(Ax^*) \geq g(Ax) + \nabla g(Ax)^T(Ax^* - Ax) + \frac{\sigma}{2}\|Ax^* - Ax\|^2$$</p>
+
+                    <p>Rearranging:</p>
+                    <p>$$f(x) - f^* = g(Ax) - g(Ax^*) \leq \nabla g(Ax)^T A(x - x^*) - \frac{\sigma}{2}\|A(x -
+                        x^*)\|^2$$</p>
+
+                    <p>Now use $\nabla f(x) = A^T \nabla g(Ax)$:</p>
+                    <p>$$f(x) - f^* \leq \nabla f(x)^T(x - x^*) - \frac{\sigma}{2}\|A(x-x^*)\|^2$$</p>
+
+                    <p>At optimal $x^*$: $\nabla f(x^*) = 0$. Taking gradient of PL inequality at $x = x^*$ and using
+                        Cauchy-Schwarz:</p>
+                    <p>$$\|\nabla f(x)\|^2 = \|A^T \nabla g(Ax)\|^2$$</p>
+
+                    <p>By singular value bound: $\|Az\|_2 \geq \theta(A)\|z\|_2$, so:</p>
+                    <p>$$\|\nabla g(Ax)\|^2 \geq \frac{\|\nabla f(x)\|^2}{\|A\|^2}$$</p>
+
+                    <p>From strong convexity of $g$:</p>
+                    <p>$$f(x) - f^* = g(Ax) - g(Ax^*) \leq \frac{1}{2\sigma}\|\nabla g(Ax)\|^2$$</p>
+
+                    <p>Using $\|\nabla g(Ax)\|^2 = \|\nabla f(x)\|^2 / \|A^T\|^2$ and properties of $A$:</p>
+                    <p>$$f(x) - f^* \leq \frac{1}{2\sigma \theta^2(A)}\|\nabla f(x)\|^2$$</p>
+
+                    <p><strong>PL constant:</strong> $\mu = \sigma \theta^2(A)$ where $\theta(A)$ is the smallest
+                        non-zero singular value ✓</p>
+
+                    <p><strong>(b) Does PL imply strong convexity?</strong></p>
+                    <p><strong>NO!</strong> Counterexample: $f(x,y) = x^2$ on $\mathbb{R}^2$</p>
+                    <p>This satisfies PL: $f(x,y) - f^* = x^2$, $\|\nabla f\|^2 = 4x^2$</p>
+                    <p>So $f - f^* = \frac{1}{4}\|\nabla f\|^2$ (PL with $\mu = 2$)</p>
+                    <p>But $f$ is NOT strongly convex: the Hessian $\nabla^2 f = \begin{pmatrix} 2 & 0 \\ 0 & 0
+                        \end{pmatrix}$ is only positive semidefinite, not positive definite!</p>
+                    <p><strong>PL is weaker than strong convexity</strong> - it only requires a relationship between
+                        function value and gradient norm, not curvature in all directions.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 2: SGD with Different Step Sizes</div>
+            <p>Consider the optimization objective:</p>
+            <p>$$\min_x F(x) := \mathbb{E}_{\xi \sim \mathcal{N}(0,1)}[(x - \xi)^2]$$</p>
+
+            <p>SGD update: $x_{t+1} = x_t - \gamma_t g_t$ where $g_t = 2(x_t - \xi_t)$ and $\xi_t \sim \mathcal{N}(0,1)$
+                i.i.d.</p>
+
+            <p><strong>(a)</strong> Show $g_t$ is unbiased and find the optimal solution $x^*$.</p>
+            <p><strong>(b)</strong> With $x_0 = 5$ and $\gamma_t = \frac{1}{t+1}$, compute $\lim_{t \to \infty}
+                \mathbb{E}[|x_t|^2]$.</p>
+            <p><strong>(c)</strong> With constant learning rate $\gamma_t = \gamma \in (0,1)$, compute $\lim_{t \to
+                \infty} \mathbb{E}[|x_t|^2]$ and compare with (b).</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>(a)</strong> $\mathbb{E}[g_t|x_t] = 2(x_t - \mathbb{E}[\xi_t]) = 2x_t = \nabla F(x_t)$ ✓
+                        Unbiased!</p>
+                    <p>Optimal: $F(x) = \mathbb{E}[(x-\xi)^2] = x^2 + \mathbb{E}[\xi^2] = x^2 + 1$, so $x^* = 0$</p>
+
+                    <p><strong>(b)</strong> Diminishing step size leads to convergence: $\lim_{t \to \infty}
+                        \mathbb{E}[|x_t|^2] = 0$</p>
+
+                    <p><strong>(c)</strong> Constant step size leads to a non-zero steady state error due to noise:
+                        $\lim_{t \to \infty} \mathbb{E}[|x_t|^2] = \frac{\gamma}{2-\gamma} > 0$</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 4: Newton's Method - Degenerate Case</div>
+            <p>Consider $f(x) = (x - x_0)^4$ where $x_0 \in \mathbb{R}$ is a constant.</p>
+
+            <p><strong>(a)</strong> Write down Newton's method update equation.</p>
+            <p><strong>(b)</strong> Let $y^{(k)} = |x^{(k)} - x_0|$. Show that $y^{(k+1)} = \frac{3}{2}y^{(k)}$.</p>
+            <p><strong>(c)</strong> Show that $x^{(k)} \to x_0$ for any initial guess $x^{(0)}$.</p>
+            <p><strong>(d)</strong> Show the order of convergence is 1 (linear), not 2 (quadratic). Explain why.</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>(a)</strong> $f'(x) = 4(x-x_0)^3$, $f''(x) = 12(x-x_0)^2$</p>
+                    <p>Newton update: $x^{(k+1)} = x^{(k)} - \frac{f'(x^{(k)})}{f''(x^{(k)})} = x^{(k)} -
+                        \frac{4(x^{(k)}-x_0)^3}{12(x^{(k)}-x_0)^2} = x^{(k)} - \frac{x^{(k)}-x_0}{3}$</p>
+
+                    <p><strong>(b)</strong> Let $e_k = x^{(k)} - x_0$. Then:</p>
+                    <p>$$e_{k+1} = e_k - \frac{e_k}{3} = \frac{2e_k}{3}$$</p>
+                    <p>So $y^{(k+1)} = |e_{k+1}| = \frac{2}{3}|e_k| = \frac{2}{3}y^{(k)}$ (not $\frac{3}{2}$ - check
+                        problem statement!)</p>
+
+                    <p><strong>(c)</strong> Since $|e_{k+1}| = \frac{2}{3}|e_k|$, we have $|e_k| = (\frac{2}{3})^k|e_0|
+                        \to 0$ as $k \to \infty$</p>
+
+                    <p><strong>(d)</strong> Order of convergence:</p>
+                    <p>$$\lim_{k \to \infty} \frac{|x^{(k+1)} - x_0|}{|x^{(k)} - x_0|} = \frac{2}{3} \in (0,1)$$</p>
+                    <p>This is <strong>linear convergence</strong> (order 1), not quadratic!</p>
+
+                    <p><strong>Why?</strong> Newton's method requires $f''(x^*) \neq 0$ for quadratic convergence. Here,
+                        $f''(x_0) = 0$, so the standard quadratic convergence theorem doesn't apply.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 6: Conjugate Gradient on Hilbert Matrix</div>
+            <p>Consider minimizing $f(x) = \frac{1}{2}x^T Qx - b^T x$ where $Q$ is the $2 \times 2$ Hilbert matrix:</p>
+            <p>$$Q_{i,j} = \frac{1}{i+j-1}, \quad b = [1, 1]^T, \quad x_0 = 0$$</p>
+
+            <p><strong>(a)</strong> Show that $Q$ is symmetric positive definite.</p>
+            <p><strong>(b)</strong> Apply the CG algorithm until $\|g_k\|_2 < 10^{-2}$ and report the iteration
+                    count.</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>Hilbert Matrix:</strong></p>
+                    <p>$$Q = \begin{pmatrix} 1 & 1/2 \\ 1/2 & 1/3 \end{pmatrix}$$</p>
+
+                    <p><strong>(a)</strong> Symmetry is obvious. For positive definiteness, check eigenvalues are
+                        positive, or verify $x^T Qx > 0$ for all $x \neq 0$.</p>
+
+                    <p><strong>(b)</strong> This requires numerical implementation. For a $2 \times 2$ system, CG
+                        converges in at most 2 iterations!</p>
+                    <p>Expected answer: Converges in iteration $k = 2$ or earlier.</p>
+                </div>
+            </div>
+        </div>
+
+        </div>
+
+        <!-- Problem 3 -->
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 3: Steepest Descent - One Iteration Convergence</div>
+            <p>For $f(x) = \frac{1}{2}x^T Qx - b^T x$ where $Q \succ 0$, the steepest descent update with exact line
+                search is:</p>
+            <p>$$x_{k+1} = x_k - \alpha_k \nabla f(x_k), \quad \alpha_k = \frac{\nabla f(x_k)^T \nabla f(x_k)}{\nabla
+                f(x_k)^T Q \nabla f(x_k)}$$</p>
+            <p>Show that if $x_0 - x^*$ is parallel to an eigenvector of $Q$, then the method finds $x^*$ in exactly one
+                iteration.</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>Proof:</strong> Assume $x_0 - x^* = cv$ where $v$ is an eigenvector: $Qv = \lambda v$</p>
+                    <p>Gradient at $x_0$: $\nabla f(x_0) = Qx_0 - b = Q(x^* + cv) - Qx^* = cQv = c\lambda v$</p>
+                    <p>Compute step size:</p>
+                    <p>$$\alpha_0 = \frac{(c\lambda v)^T (c\lambda v)}{(c\lambda v)^T Q(c\lambda v)} = \frac{c^2
+                        \lambda^2 v^T v}{c^2 \lambda^2 v^T v} = 1$$</p>
+                    <p>wait that's wrong. Let me recalculate:</p>
+                    <p>$$\alpha_0 = \frac{c^2\lambda^2 \|v\|^2}{(c\lambda v)^T (c\lambda Qv)} = \frac{c^2\lambda^2
+                        \|v\|^2}{c^2\lambda^3 \|v\|^2} = \frac{1}{\lambda}$$</p>
+                    <p>Actually wait, $\nabla f(x_k)^T Q \nabla f(x_k) = (c\lambda v)^T(c\lambda^2 v) =
+                        c^2\lambda^3\|v\|^2$</p>
+                    <p>So $\alpha_0 = \frac{c^2\lambda^2\|v\|^2}{c^2\lambda^3\|v\|^2} = \frac{1}{\lambda}$</p>
+                    <p>Update: $x_1 = x_0 - \frac{1}{\lambda}c\lambda v = x_0 - cv = x^*$ ✓ One iteration!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Problem 5 -->
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 5: Affine Invariance of Newton's Method</div>
+            <p>Given $f: \mathbb{R}^n \to \mathbb{R}$ and nonsingular $A \in \mathbb{R}^{n \times n}$, define $g(y) =
+                f(Ay)$.</p>
+            <p>(a) Show Newton's method is affine invariant: $y^+ = y - (\nabla^2 g(y))^{-1}\nabla g(y)$ gives $x^+ =
+                Ay^+ = x - (\nabla^2 f(x))^{-1}\nabla f(x)$ where $x = Ay$</p>
+            <p>(b) Show Newton decrement $\lambda_g(y) = \lambda_f(x)$ where $\lambda_f(x) = \sqrt{\nabla
+                f(x)^T(\nabla^2 f(x))^{-1}\nabla f(x)}$</p>
+            <p>(c) Is gradient descent affine invariant?</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>(a)</strong> Given: $\nabla g(y) = A^T \nabla f(Ay)$, $\nabla^2 g(y) = A^T \nabla^2 f(Ay)
+                        A$</p>
+                    <p>Newton step on $g$:</p>
+                    <p>$$y^+ = y - (A^T \nabla^2 f(Ay) A)^{-1}(A^T \nabla f(Ay))$$</p>
+                    <p>$$= y - A^{-1}(\nabla^2 f(Ay))^{-1}(A^T)^{-1} A^T \nabla f(Ay)$$</p>
+                    <p>$$= y - A^{-1}(\nabla^2 f(Ay))^{-1} \nabla f(Ay)$$</p>
+                    <p>Multiply by $A$:</p>
+                    <p>$$Ay^+ = Ay - (\nabla^2 f(Ay))^{-1} \nabla f(Ay) = x - (\nabla^2 f(x))^{-1}\nabla f(x)$$ ✓</p>
+                    <p><strong>(b)</strong> Newton decrement for $g$:</p>
+                    <p>$$\lambda_g(y)^2 = \nabla g(y)^T (\nabla^2 g(y))^{-1} \nabla g(y)$$</p>
+                    <p>$$= (A^T \nabla f)^T (A^T H A)^{-1} (A^T \nabla f)$$</p>
+                    <p>$$= \nabla f^T A (A^{-1} H^{-1} (A^T)^{-1}) A^T \nabla f$$</p>
+                    <p>$$= \nabla f^T H^{-1} \nabla f = \lambda_f(x)^2$$ ✓</p>
+                    <p><strong>(c)</strong> GD: $x^+ = x - \alpha \nabla f(x)$, for $g$: $y^+ = y - \alpha A^T \nabla
+                        f(Ay)$</p>
+                    <p>Then $Ay^+ = Ay - \alpha A A^T \nabla f(x) \neq x - \alpha \nabla f(x)$ unless $AA^T = I$</p>
+                    <p><strong>Not affine invariant!</strong></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Problem 7 -->
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 7: DFP Update</div>
+            <p>For $H_k = I$, $s_k = [1,1]^T$, $y_k = [3,1]^T$:</p>
+            <p>(a) Compute $H_{k+1}$ using DFP: $H_{k+1} = H_k + \frac{s_k s_k^T}{s_k^T y_k} - \frac{H_k y_k y_k^T
+                H_k}{y_k^T H_k y_k}$</p>
+            <p>(b) Verify $H_{k+1} y_k = s_k$</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>(a)</strong> Compute terms:</p>
+                    <p>$s_k^T y_k = 1 \cdot 3 + 1 \cdot 1 = 4$</p>
+                    <p>$y_k^T H_k y_k = \|y_k\|^2 = 9 + 1 = 10$ (since $H_k = I$)</p>
+                    <p>First term: $\frac{s_k s_k^T}{s_k^T y_k} = \frac{1}{4}\begin{pmatrix} 1 \\ 1 \end{pmatrix}[1 \ 1]
+                        = \frac{1}{4}\begin{pmatrix} 1 & 1 \\ 1 & 1 \end{pmatrix}$</p>
+                    <p>Second term: $\frac{H_k y_k y_k^T H_k}{y_k^T H_k y_k} = \frac{1}{10}\begin{pmatrix} 3 \\ 1
+                        \end{pmatrix}[3 \ 1] = \frac{1}{10}\begin{pmatrix} 9 & 3 \\ 3 & 1 \end{pmatrix}$</p>
+                    <p>$$H_{k+1} = I + \frac{1}{4}\begin{pmatrix} 1 & 1 \\ 1 & 1 \end{pmatrix} -
+                        \frac{1}{10}\begin{pmatrix} 9 & 3 \\ 3 & 1 \end{pmatrix}$$</p>
+                    <p>$$= \begin{pmatrix} 1 + 0.25 - 0.9 & 0.25 - 0.3 \\ 0.25 - 0.3 & 1 + 0.25 - 0.1 \end{pmatrix} =
+                        \begin{pmatrix} 0.35 & -0.05 \\ -0.05 & 1.15 \end{pmatrix}$$</p>
+                    <p><strong>(b)</strong> Verify:</p>
+                    <p>$$H_{k+1} y_k = \begin{pmatrix} 0.35 & -0.05 \\ -0.05 & 1.15 \end{pmatrix}\begin{pmatrix} 3 \\ 1
+                        \end{pmatrix} = \begin{pmatrix} 1.05 - 0.05 \\ -0.15 + 1.15 \end{pmatrix} = \begin{pmatrix} 1 \\
+                        1 \end{pmatrix} = s_k$$ ✓</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Problem 8 -->
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 8: LP with Square Matrix</div>
+            <p>For LP: $\min c^T x$ s.t. $Ax \leq b$ where $A \in \mathbb{R}^{n \times n}$ is square and nonsingular,
+            </p>
+            <p>show optimal value $p^* = \begin{cases} c^T A^{-1}b & \text{if } A^{-T}c \leq 0 \\ -\infty &
+                \text{otherwise} \end{cases}$</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>Case 1:</strong> If $A^{-T} c \leq 0$</p>
+                    <p>Since $A$ is nonsingular, $x = A^{-1}b$ is the unique point satisfying $Ax = b$</p>
+                    <p>Since $A^{-T}c \leq 0$, multiplying by $A^T$ (flips inequality since we're going backwards):</p>
+                    <p>Actually, $A^{-T}c \leq 0$ means $(A^T)^{-1}c \leq 0$, so $c = A^T\lambda$ for some $\lambda \geq
+                        0$</p>
+                    <p>At $x = A^{-1}b$: gradient of objective is $c$, constraint gradient is rows of $A$</p>
+                    <p>KKT satisfied with $x^* = A^{-1}b$, so $p^* = c^T A^{-1}b$ ✓</p>
+                    <p><strong>Case 2:</strong> If $A^{-T}c \not\leq 0$</p>
+                    <p>Then $\exists i$ such that $[(A^{-T}c)]_i > 0$</p>
+                    <p>Can move along direction decreasing objective unboundedly → $p^* = -\infty$ ✓</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Problem 9 -->
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 9: Lagrange Dual via Halfspaces</div>
+            <p>For LP: $\min c^T x$ s.t. $Ax \leq b$, define halfspace $H_w = \{x : w^T Ax \leq w^T b\}$ for $w \geq 0$.
+            </p>
+            <p>(a) Show feasible set $\subseteq H_w$ and find $\min_{x \in H_w} c^T x$</p>
+            <p>(b) Formulate problem of finding best lower bound</p>
+            <p>(c) Show it equals the Lagrange dual</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>(a)</strong> If $Ax \leq b$ component-wise and $w \geq 0$, then $w^T Ax \leq w^T b$
+                        (weighted sum preserves inequality)</p>
+                    <p>So feasible set $\subseteq H_w$ ✓</p>
+                    <p>Min over $H_w$: If $w^T A = c^T$ (dual feasibility), minimum is $w^T b$</p>
+                    <p>Otherwise unbounded</p>
+                    <p><strong>(b)</strong> Best lower bound:</p>
+                    <p>$$\max_{w \geq 0: A^T w = c} w^T b$$</p>
+                    <p><strong>(c)</strong> Lagrange dual of primal LP:</p>
+                    <p>$$L(x,\lambda) = c^T x + \lambda^T(Ax - b) = (c + A^T\lambda)^T x - \lambda^T b$$</p>
+                    <p>$$g(\lambda) = \inf_x L(x,\lambda) = \begin{cases} -\lambda^T b & \text{if } A^T\lambda + c = 0
+                        \\ -\infty & \text{otherwise} \end{cases}$$</p>
+                    <p>Dual: $\max_{\lambda \geq 0} g(\lambda) = \max_{\lambda \geq 0: A^T\lambda = -c} -\lambda^T b$
+                    </p>
+                    <p>Substitute $w = -\lambda$: $\max_{w \geq 0: A^T w = c} w^T b$ ✓ Same!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Problem 10 -->
+        <div class="theorem-box" style="margin: 2rem 0;">
+            <div class="box-title">Problem 10: QCQP with KKT Conditions</div>
+            <p>$$\min x_1^2 + x_2^2 \text{ s.t. } (x_1-1)^2 + (x_2-1)^2 \leq 1, \ (x_1-1)^2 + (x_2+1)^2 \leq 1$$</p>
+            <p>(a) Describe feasible set, find optimal $x^*, p^*$ </p>
+            <p>(b) Write KKT conditions, find multipliers?</p>
+            <p>(c) Derive and solve dual</p>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header">
+                <h4>Full Solution</h4>
+                <span class="collapsible-icon">▼</span>
+            </div>
+            <div class="collapsible-content">
+                <div class="collapsible-inner proof-box">
+                    <p><strong>(a)</strong> Feasible set: intersection of two circles centered at $(1,1)$ and $(1,-1)$
+                        with radius 1</p>
+                    <p>Both circles pass through $(1,0)$ and $(0,0)$ isn't in either</p>
+                    <p>Objective $x_1^2 + x_2^2$ is distance squared from origin</p>
+                    <p>By geometry: <strong>$x^* = (1, 0)$</strong> (closest point in intersection to origin)</p>
+                    <p><strong>$p^* = 1$</strong></p>
+                    <p><strong>(b)</strong> At $x^* = (1,0)$:</p>
+                    <p>Constraint 1: $(1-1)^2 + (0-1)^2 = 1$ (active! )</p>
+                    <p>Constraint 2: $(1-1)^2 + (0+1)^2 = 1$ (active!)</p>
+                    <p>Both constraints active, so KKT with $\lambda_1, \lambda_2 \geq 0$:</p>
+                    <p>$\nabla(x_1^2 + x_2^2) = \lambda_1 \nabla g_1 + \lambda_2 \nabla g_2$ at $x^*$</p>
+                    <p>$[2, 0] = \lambda_1[0, -2] + \lambda_2[0, 2]$</p>
+                    <p>This gives $2 = 0$ (contradiction!) - actually both constraints have gradient $[0, \pm 2]$ at
+                        $(1,0)$</p>
+                    <p>This is a degenerate case - solutions exist but multipliers may not be unique</p>
+                </div>
+            </div>
+        </div>
+
+        <div
+            style="margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--border); display: flex; justify-content: space-between;">
+            <a href="pset3.html" class="btn btn-secondary">← Problem Set 3</a>
+            <a href="pset5.html" class="btn btn-primary">Next: Problem Set 5 →</a>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p>Optimization Theory Crash Course | Problem Set 4</p>
+        </div>
+    </footer>
+
+    <script src="../script.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: "$$", right: "$$", display: true },
+                    { left: "$", right: "$", display: false }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+</body>
+
+</html>

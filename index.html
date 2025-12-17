@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Optimization Theory Crash Course | EE424</title>
+  <meta name="description"
+    content="Comprehensive crash course on optimization theory covering gradient descent, Newton's method, linear programming, and Lagrange multipliers">
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- KaTeX for LaTeX rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container">
+      <div class="site-logo">📊 Optimization Theory</div>
+      <nav class="site-nav">
+        <a href="#lectures">Lectures</a>
+        <a href="#problems">Problems</a>
+        <a href="reference/quick-guide.html">Quick Reference</a>
+        <button id="theme-toggle" class="theme-toggle" onclick="toggleTheme()">🌙 Dark</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="hero-content">
+      <h1>Optimization Theory Crash Course</h1>
+      <p>Master optimization techniques with comprehensive explanations, detailed proofs, and practical applications.
+        Transform complex lecture notes into deep understanding.</p>
+      <div class="hero-buttons">
+        <a href="#lectures" class="btn btn-primary">Start Learning</a>
+        <a href="reference/quick-guide.html" class="btn btn-secondary">Quick Reference</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content -->
+  <main class="container">
+    <!-- Course Overview -->
+    <section style="margin-top: 3rem;">
+      <h2>Why This Crash Course?</h2>
+      <div class="card-grid">
+        <div class="card">
+          <div class="card-icon">📚</div>
+          <h3>Better Organization</h3>
+          <p>Content restructured logically: Overview → Concepts → Theorems → Applications → Detailed Proofs</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🔍</div>
+          <h3>Comprehensive Explanations</h3>
+          <p>Every proof step explained in detail. No more missing steps or unexplained jumps.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">💡</div>
+          <h3>Practical Applications</h3>
+          <p>Real-world examples from machine learning, signal processing, and control theory.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🎯</div>
+          <h3>Interactive Learning</h3>
+          <p>Collapsible proofs, progress tracking, and practice problems with step-by-step solutions.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">⚡</div>
+          <h3>Quick Navigation</h3>
+          <p>Jump to any topic instantly. Table of contents on every page for easy reference.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🌙</div>
+          <h3>Beautiful Design</h3>
+          <p>Modern, clean interface with dark mode. Focus on learning, not struggling with layout.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lecture Modules -->
+    <section id="lectures">
+      <h2>Lecture Modules</h2>
+      <p>Each module includes: topic overview, key definitions, main theorems, applications, detailed examples, and
+        comprehensive proofs.</p>
+
+      <div class="card-grid">
+        <!-- Module 0 -->
+        <div class="card">
+          <div class="card-icon">0️⃣</div>
+          <h3>Prerequisites: Linear Algebra</h3>
+          <p><strong>Topics:</strong> Vectors, matrices, eigenvalues, gradient, Jacobian, Hessian, Taylor series</p>
+          <p><strong>Essential for:</strong> Understanding all optimization concepts and proofs</p>
+          <a href="lectures/00-linear-algebra-background.html" class="btn btn-primary" style="margin-top: 1rem;">Review
+            Background →</a>
+        </div>
+
+        <!-- Module 1 -->
+        <div class="card">
+          <div class="card-icon">1️⃣</div>
+          <h3>Optimality & Gradient Descent</h3>
+          <p><strong>Topics:</strong> Second-order sufficient conditions, convex functions, gradient descent algorithm,
+            basic convergence analysis</p>
+          <p><strong>Applications:</strong> Machine learning, neural network training, signal processing</p>
+          <a href="lectures/01-optimality-gradient-descent.html" class="btn btn-primary" style="margin-top: 1rem;">Start
+            Module →</a>
+        </div>
+
+        <!-- Module 2 -->
+        <div class="card">
+          <div class="card-icon">2️⃣</div>
+          <h3>Convergence Analysis</h3>
+          <p><strong>Topics:</strong> Lipschitz continuity, convexity & strong convexity, convergence rates (O(1/k),
+            linear), Polyak-Lojasiewicz inequality, backtracking line search, momentum, Nesterov's acceleration</p>
+          <p><strong>Applications:</strong> Algorithm design, hyperparameter tuning, convergence guarantees</p>
+          <a href="lectures/02-convergence-analysis.html" class="btn btn-primary" style="margin-top: 1rem;">Start Module
+            →</a>
+        </div>
+
+        <!-- Module 3 -->
+        <div class="card">
+          <div class="card-icon">3️⃣</div>
+          <h3>Stochastic & Steepest Descent</h3>
+          <p><strong>Topics:</strong> Stochastic gradient descent, mini-batch methods, steepest descent in various norms
+          </p>
+          <p><strong>Applications:</strong> Deep learning, large-scale optimization, online learning</p>
+          <a href="lectures/03-stochastic-steepest.html" class="btn btn-primary" style="margin-top: 1rem;">Start Module
+            →</a>
+        </div>
+
+        <!-- Module 4 -->
+        <div class="card">
+          <div class="card-icon">4️⃣</div>
+          <h3>Newton's Method</h3>
+          <p><strong>Topics:</strong> Second-order optimization, Newton's method, Levenberg-Marquardt modification,
+            quadratic convergence</p>
+          <p><strong>Applications:</strong> Root finding, nonlinear regression, parameter estimation</p>
+          <a href="lectures/04-newton-method.html" class="btn btn-primary" style="margin-top: 1rem;">Start Module →</a>
+        </div>
+
+        <!-- Module 5 -->
+        <div class="card">
+          <div class="card-icon">5️⃣</div>
+          <h3>Conjugate Gradient</h3>
+          <p><strong>Topics:</strong> Conjugate directions, conjugate gradient algorithm, Krylov subspaces</p>
+          <p><strong>Applications:</strong> Solving large linear systems, PDE solvers, structural analysis</p>
+          <a href="lectures/05-conjugate-gradient.html" class="btn btn-primary" style="margin-top: 1rem;">Start Module
+            →</a>
+        </div>
+
+        <!-- Module 6 -->
+        <div class="card">
+          <div class="card-icon">6️⃣</div>
+          <h3>Quasi-Newton Methods</h3>
+          <p><strong>Topics:</strong> BFGS, DFP, limited-memory methods, approximating the Hessian</p>
+          <p><strong>Applications:</strong> Unconstrained optimization, machine learning, numerical optimization</p>
+          <a href="lectures/06-quasi-newton-methods.html" class="btn btn-primary" style="margin-top: 1rem;">Start Module
+            →</a>
+        </div>
+
+        <!-- Module 7 -->
+        <div class="card">
+          <div class="card-icon">7️⃣</div>
+          <h3>Linear Programming</h3>
+          <p><strong>Topics:</strong> LP formulation, standard form, simplex method, duality theory, complementary
+            slackness</p>
+          <p><strong>Applications:</strong> Resource allocation, production planning, network flow</p>
+          <a href="lectures/07-linear-programming.html" class="btn btn-primary" style="margin-top: 1rem;">Start Module
+            →</a>
+        </div>
+
+        <!-- Module 8 -->
+        <div class="card">
+          <div class="card-icon">8️⃣</div>
+          <h3>Lagrange Multipliers</h3>
+          <p><strong>Topics:</strong> Constrained optimization, Lagrange multiplier method, KKT conditions, duality</p>
+          <p><strong>Applications:</strong> Portfolio optimization, engineering design, constrained ML</p>
+          <a href="lectures/08-lagrange-multipliers.html" class="btn btn-primary" style="margin-top: 1rem;">Start Module
+            →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Practice Problems -->
+    <section id="problems" style="margin-top: 3rem;">
+      <h2>Practice Problems</h2>
+      <p>Reinforce your understanding with curated problems from problem sets, complete with hints and detailed
+        solutions.</p>
+
+      <div class="card-grid">
+        <div class="card">
+          <div class="card-icon">📝</div>
+          <h3>Problem Set 1</h3>
+          <p>Optimality conditions, convexity proofs, gradient descent basics, strong convexity</p>
+          <a href="problems/pset1.html" class="btn btn-primary" style="margin-top: 1rem;">View Problems →</a>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">📝</div>
+          <h3>Problem Set 2</h3>
+          <p>Newton's method, Levenberg-Marquardt, BFGS verification, second-order methods</p>
+          <a href="problems/pset2.html" class="btn btn-primary" style="margin-top: 1rem;">View Problems →</a>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">📝</div>
+          <h3>Problem Set 3</h3>
+          <p>Gradient descent, convergence analysis, Lipschitz continuity, Armijo conditions</p>
+          <a href="problems/pset3.html" class="btn btn-primary" style="margin-top: 1rem;">View Problems →</a>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">📝</div>
+          <h3>Problem Set 4</h3>
+          <p>PL inequality, SGD analysis, Newton affine invariance, CG, DFP, LP duality, KKT</p>
+          <a href="problems/pset4.html" class="btn btn-primary" style="margin-top: 1rem;">View Problems →</a>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">📝</div>
+          <h3>Problem Set 5</h3>
+          <p>Linear programming duality, KKT conditions, Lagrange multipliers, shadow prices</p>
+          <a href="problems/pset5.html" class="btn btn-primary" style="margin-top: 1rem;">View Problems →</a>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">📝</div>
+          <h3>Problem Set 6 ⭐</h3>
+          <p>Heavy Ball momentum, Adam, proximal gradient, Nesterov acceleration, AdaGrad</p>
+          <a href="problems/pset6.html" class="btn btn-primary" style="margin-top: 1rem;">View Problems →</a>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">📝</div>
+          <h3>Problem Set 7 ⭐</h3>
+          <p>Trust regions, SR1 vs BFGS, barrier methods, strong duality, augmented Lagrangian</p>
+          <a href="problems/pset7.html" class="btn btn-primary" style="margin-top: 1rem;">View Problems →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Tools -->
+    <section style="margin-top: 3rem;">
+      <h2>Quick Tools</h2>
+      <div class="card-grid">
+        <div class="card">
+          <div class="card-icon">📖</div>
+          <h3>Quick Reference Guide</h3>
+          <p>All theorems, algorithms, and formulas at a glance</p>
+          <a href="reference/quick-guide.html" class="btn btn-secondary" style="margin-top: 1rem;">Open Guide →</a>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">🔄</div>
+          <h3>Reset Progress</h3>
+          <p>Clear all your completion tracking</p>
+          <button onclick="resetProgress()" class="btn btn-secondary" style="margin-top: 1rem;">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Study Tips -->
+    <section style="margin-top: 3rem;">
+      <h2>How to Use This Crash Course</h2>
+      <div class="application-box">
+        <div class="box-title">Study Strategy</div>
+        <ol>
+          <li><strong>Start with the Overview:</strong> Each module begins with motivation and intuition</li>
+          <li><strong>Understand Definitions:</strong> Make sure you grasp each concept before moving forward</li>
+          <li><strong>Study Theorems:</strong> Focus on the statement and its implications first</li>
+          <li><strong>Explore Applications:</strong> See how the theory applies to real problems</li>
+          <li><strong>Work Through Proofs:</strong> Click to expand proofs and follow step-by-step</li>
+          <li><strong>Practice Problems:</strong> Test your understanding with problems</li>
+          <li><strong>Review & Revise:</strong> Use the quick reference guide for revision</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <p>Optimization Theory Crash Course | Based on EE40024 Fall 2025</p>
+      <p>Lecture notes from Prof. Donghwan Lee, edited by Prof. Jinseok Choi</p>
+      <p style="margin-top: 1rem;">
+        <button onclick="scrollToTop()"
+          style="background: none; border: none; color: var(--primary); cursor: pointer; text-decoration: underline;">
+          ↑ Back to Top
+        </button>
+      </p>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="script.js"></script>
+</body>
+
+</html>

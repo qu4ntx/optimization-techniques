@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 3: Stochastic & Steepest Descent | Optimization Crash Course</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="site-logo">📊 Optimization Theory</div>
+      <nav class="site-nav">
+        <a href="../index.html">← Home</a>
+        <a href="../index.html#lectures">Lectures</a>
+        <a href="../reference/quick-guide.html">Quick Reference</a>
+        <button id="theme-toggle" class="theme-toggle" onclick="toggleTheme()">🌙 Dark</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container-wide" style="margin-top: 2rem; display: grid; grid-template-columns: 250px 1fr; gap: 2rem;">
+    <aside class="toc">
+      <h3>Contents</h3>
+      <ul>
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#sgd">Stochastic GD</a></li>
+        <li><a href="#minibatch">Mini-Batch</a></li>
+        <li><a href="#convergence">Convergence Analysis</a></li>
+        <li><a href="#steepest">Steepest Descent</a>
+          <ul style="margin-left: 1rem; margin-top: 0.5rem;">
+            <li><a href="#steepest">Level Sets Background</a></li>
+            <li><a href="#steepest">Formal Properties</a></li>
+          </ul>
+        </li>
+        <li><a href="#applications">Applications</a></li>
+      </ul>
+      <div style="margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+        <button onclick="expandAllProofs()" class="btn btn-secondary"
+          style="width: 100%; margin-bottom: 0.5rem; padding: 0.5rem;">Expand All</button>
+        <button onclick="collapseAllProofs()" class="btn btn-secondary" style="width: 100%; padding: 0.5rem;">Collapse
+          All</button>
+      </div>
+    </aside>
+
+    <article>
+      <h1>Module 3: Stochastic & Steepest Descent</h1>
+
+      <section id="overview">
+        <h2>Overview</h2>
+        <p>For large-scale machine learning problems, computing the full gradient over millions of data points is
+          prohibitively expensive. <strong>Stochastic Gradient Descent (SGD)</strong> and its variants solve this by
+          using random samples to estimate gradients.</p>
+
+        <div class="application-box">
+          <div class="box-title">Why SGD?</div>
+          <p><strong>The scaling problem:</strong></p>
+          <ul>
+            <li>Deep neural networks: $N = 10^6$ to $10^9$ training samples</li>
+            <li>Full gradient descent: $O(N)$ cost per iteration</li>
+            <li>SGD: $O(1)$ cost per iteration (single sample!) or $O(B)$ for batch size $B$</li>
+            <li><strong>Result:</strong> Can iterate 1000x faster, converge much quicker in practice</li>
+          </ul>
+        </div>
+
+        <h3>Learning Objectives</h3>
+        <ul>
+          <li>Understand SGD as an unbiased gradient estimator</li>
+          <li>Master mini-batch methods and batch size tradeoffs</li>
+          <li>Prove convergence of SGD with diminishing step sizes</li>
+          <li>Learn Adam, RMSProp, and other accelerated variants</li>
+          <li>Understand steepest descent in general norms</li>
+        </ul>
+      </section>
+
+      <section id="sgd">
+        <h2>Stochastic Gradient Descent</h2>
+
+        <h3>Motivation: Regression Problem</h3>
+        <p>Consider the mean squared error (MSE) minimization problem:</p>
+        <p>$$f(x) = \frac{1}{N}\sum_{i=1}^N \ell(x; d_i)$$</p>
+        <p>where $d_i = (x_i, y_i)$ are training data points and $\ell$ is a loss function.</p>
+
+        <p><strong>Full-batch gradient descent:</strong></p>
+        <p>$$x_{k+1} = x_k - \alpha_k \nabla f(x_k) = x_k - \alpha_k \frac{1}{N}\sum_{i=1}^N \nabla \ell(x_k; d_i)$$</p>
+        <p><strong>Cost:</strong> $O(N)$ per iteration - too expensive for large $N$!</p>
+
+        <div class="definition-box">
+          <div class="box-title">Stochastic Gradient Descent (SGD)</div>
+          <p>At iteration $k$, randomly select a single data point $d_{i_k}$ and update:</p>
+          <p>$$x_{k+1} = x_k - \alpha_k \nabla \ell(x_k; d_{i_k})$$</p>
+
+          <p><strong>Key property:</strong> The stochastic gradient is an <em>unbiased estimator</em>:</p>
+          <p>$$\mathbb{E}_{i_k}[\nabla \ell(x_k; d_{i_k})] = \frac{1}{N}\sum_{i=1}^N \nabla \ell(x_k; d_i) = \nabla
+            f(x_k)$$</p>
+        </div>
+
+        <h3>SGD as Noisy Gradient Descent</h3>
+        <p>We can write:</p>
+        <p>$$\nabla \ell(x_k; d_{i_k}) = \nabla f(x_k) + \text{noise}_k$$</p>
+        <p>where the noise has zero mean: $\mathbb{E}[\text{noise}_k] = 0$.</p>
+
+        <p><strong>Behavior:</strong> SGD iterates are noisy and zigzag around the optimum, but the noise <em>reduces
+            variance in the final solution</em> (better generalization)!</p>
+
+        <div class="example-box">
+          <div class="box-title">Example: Linear Regression</div>
+          <p><strong>Problem:</strong> Minimize $f(w) = \frac{1}{N}\sum_{i=1}^N (w^T x_i - y_i)^2$</p>
+
+          <p><strong>Full gradient:</strong></p>
+          <p>$$\nabla f(w) = \frac{2}{N}\sum_{i=1}^N (w^T x_i - y_i) x_i$$</p>
+
+          <p><strong>Stochastic gradient (single sample $i$):</strong></p>
+          <p>$$\nabla \ell_i(w) = 2(w^T x_i - y_i) x_i$$</p>
+
+          <p>SGD update: $w_{k+1} = w_k - 2\alpha_k (w_k^T x_{i_k} - y_{i_k}) x_{i_k}$</p>
+        </div>
+      </section>
+
+      <section id="minibatch">
+        <h2>Mini-Batch Method</h2>
+
+        <p>Instead of using a single sample (SGD) or all samples (batch GD), use a <strong>mini-batch</strong> of $B$
+          samples:</p>
+
+        <div class="definition-box">
+          <div class="box-title">Mini-Batch Gradient Descent</div>
+          <p>$$x_{k+1} = x_k - \alpha_k \frac{1}{B}\sum_{i \in \mathcal{B}_k} \nabla \ell(x_k; d_i)$$</p>
+          <p>where $\mathcal{B}_k$ is a randomly sampled mini-batch of size $B$.</p>
+
+          <p><strong>Unbiased estimator:</strong></p>
+          <p>$$\mathbb{E}\left[\frac{1}{B}\sum_{i \in \mathcal{B}_k} \nabla \ell(x_k; d_i)\right] = \nabla f(x_k)$$</p>
+        </div>
+
+        <h3>Batch Size Tradeoffs</h3>
+        <table style="width: 100%; border-collapse: collapse; margin: 1.5rem 0;">
+          <thead>
+            <tr style="background: var(--bg-secondary); border-bottom: 2px solid var(--border);">
+              <th style="padding: 1rem; text-align: left;">Batch Size</th>
+              <th style="padding: 1rem; text-align: left;">Pros</th>
+              <th style="padding: 1rem; text-align: left;">Cons</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 1rem;">Small (8-64)</td>
+              <td style="padding: 1rem;">Noisy updates → better generalization, faster initial convergence</td>
+              <td style="padding: 1rem;">May oscillate or diverge if too small</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 1rem;">Medium (128-512)</td>
+              <td style="padding: 1rem;">Balanced speed and stability</td>
+              <td style="padding: 1rem;">Common default in deep learning</td>
+            </tr>
+            <tr>
+              <td style="padding: 1rem;">Large (1024+)</td>
+              <td style="padding: 1rem;">Efficient parallelization, stable gradients</td>
+              <td style="padding: 1rem;">May converge to sharp minima (poorer generalization)</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p><strong>Practical rule:</strong> Start with $B = 32$ or $64$, increase if training is unstable, decrease if
+          you want more exploration.</p>
+      </section>
+
+      <section id="convergence">
+        <h2>Convergence Analysis of SGD</h2>
+
+        <div class="theorem-box">
+          <div class="box-title">Theorem: SGD Convergence (General Case)</div>
+          <p><strong>Assumptions:</strong></p>
+          <ol>
+            <li>$\nabla f$ is $L$-Lipschitz continuous</li>
+            <li>Bounded stochastic gradient: $\|\nabla \ell(x_k; d_{i_k})\| \leq G$ for all $k$ and $i_k$</li>
+            <li>Diminishing step size: $\sum_{k=0}^\infty \alpha_k = \infty$ and $\sum_{k=0}^\infty \alpha_k^2 <
+                \infty$</li>
+          </ol>
+
+          <p><strong>Conclusion:</strong></p>
+          <p>$$\lim_{k \to \infty} \inf \|\nabla f(x_k)\| = 0$$</p>
+          <p>That is, SGD converges to a stationary point!</p>
+        </div>
+
+        <h3>Key Insights</h3>
+        <p><strong>1. Diminishing step size is crucial:</strong></p>
+        <ul>
+          <li>$\sum \alpha_k = \infty$: Steps don't shrink too fast (can still make progress)</li>
+          <li>$\sum \alpha_k^2 < \infty$: Steps shrink fast enough (noise eventually dies out)</li>
+          <li>Example: $\alpha_k = \frac{1}{k}$ satisfies both!</li>
+        </ul>
+
+        <p><strong>2. Keep the best iterate:</strong> Since SGD is noisy, track $\bar{x} = \arg\min_{x_0, \ldots, x_k}
+          f(x_i)$</p>
+
+        <div class="collapsible">
+          <div class="collapsible-header">
+            <h4>Proof of SGD Convergence</h4>
+            <span class="collapsible-icon">▼</span>
+          </div>
+          <div class="collapsible-content">
+            <div class="collapsible-inner proof-box">
+              <div class="proof-step">
+                <div class="proof-step-title">Step 1: Apply Descent Lemma</div>
+                <p>From Lipschitz continuity of $\nabla f$:</p>
+                <p>$$f(x_{k+1}) \leq f(x_k) + \nabla f(x_k)^T (x_{k+1} - x_k) + \frac{L}{2}\|x_{k+1} - x_k\|^2$$</p>
+
+                <p>Substituting $x_{k+1} = x_k - \alpha_k \nabla \ell(x_k; d_{i_k})$:</p>
+                <p>$$f(x_{k+1}) \leq f(x_k) - \alpha_k \nabla f(x_k)^T \nabla \ell(x_k; d_{i_k}) +
+                  \frac{L\alpha_k^2}{2}\|\nabla \ell(x_k; d_{i_k})\|^2$$</p>
+              </div>
+
+              <div class="proof-step">
+                <div class="proof-step-title">Step 2: Take Conditional Expectation</div>
+                <p>Taking expectation over the random choice of $d_{i_k}$ (given $x_k$):</p>
+                <p>$$\mathbb{E}[f(x_{k+1}) | x_k] \leq f(x_k) - \alpha_k \nabla f(x_k)^T \mathbb{E}[\nabla \ell(x_k;
+                  d_{i_k})] + \frac{L\alpha_k^2}{2}\mathbb{E}[\|\nabla \ell(x_k; d_{i_k})\|^2]$$</p>
+
+                <p>Using unbiasedness $\mathbb{E}[\nabla \ell(x_k; d_{i_k})] = \nabla f(x_k)$ and boundedness $\|\nabla
+                  \ell\| \leq G$:</p>
+                <p>$$\mathbb{E}[f(x_{k+1}) | x_k] \leq f(x_k) - \alpha_k \|\nabla f(x_k)\|^2 + \frac{L\alpha_k^2
+                  G^2}{2}$$</p>
+              </div>
+
+              <div class="proof-step">
+                <div class="proof-step-title">Step 3: Sum Over Iterations</div>
+                <p>Taking full expectation and summing from $k=0$ to $K-1$:</p>
+                <p>$$\mathbb{E}[f(x_K)] \leq f(x_0) - \sum_{k=0}^{K-1} \alpha_k \mathbb{E}[\|\nabla f(x_k)\|^2] +
+                  \frac{LG^2}{2}\sum_{k=0}^{K-1} \alpha_k^2$$</p>
+
+                <p>Since $f$ is bounded below (say by $f^*$) and $\sum_{k=0}^\infty \alpha_k^2 < \infty$:</p>
+                    <p>$$\sum_{k=0}^\infty \alpha_k \mathbb{E}[\|\nabla f(x_k)\|^2] < \infty$$</p>
+              </div>
+
+              <div class="proof-step">
+                <div class="proof-step-title">Step 4: Conclude Convergence</div>
+                <p>Since $\sum_{k=0}^\infty \alpha_k = \infty$ and $\sum_{k=0}^\infty \alpha_k \mathbb{E}[\|\nabla
+                  f(x_k)\|^2] < \infty$, we must have:</p>
+                    <p>$$\lim_{k \to \infty} \inf \mathbb{E}[\|\nabla f(x_k)\|^2] = 0$$</p>
+
+                    <div class="proof-step-explanation">
+                      <strong>Intuition:</strong> If $\|\nabla f(x_k)\|^2$ stayed bounded away from zero, the sum $\sum
+                      \alpha_k \|\nabla f(x_k)\|^2$ would diverge, contradicting our bound!
+                    </div>
+
+                    <p>Therefore, SGD converges to a stationary point. ∎</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3>Convergence Rates</h3>
+        <div class="theorem-box">
+          <div class="box-title">Convergence Rate (Convex Case)</div>
+          <p>If $f$ is convex and we use averaged iterates:</p>
+          <p>$$\bar{x}_K = \frac{1}{K}\sum_{k=0}^{K-1} x_k$$</p>
+          <p>Then:</p>
+          <p>$$\mathbb{E}[f(\bar{x}_K) - f^*] \leq O\left(\frac{1}{\sqrt{K}}\right)$$</p>
+          <p>with appropriate step size choice.</p>
+        </div>
+
+        <div class="theorem-box">
+          <div class="box-title">Convergence Rate (Strongly Convex Case)</div>
+          <p>If $f$ is $\mu$-strongly convex:</p>
+          <p>$$\mathbb{E}[\|x_K - x^*\|^2] \leq O\left(e^{-\mu \alpha K} + \frac{\alpha G^2}{\mu}\right)$$</p>
+          <p>Exponential convergence to a neighborhood of the optimum!</p>
+        </div>
+
+        <div class="theorem-box">
+          <div class="box-title">Remark: Constant Step Size</div>
+          <p>What if we use a <strong>constant step size</strong> $\alpha$ instead of diminishing $\alpha_k$?</p>
+
+          <p><strong>Result:</strong> SGD converges to a <em>neighborhood</em> of the optimal solution, not the exact
+            optimum.</p>
+
+          <p>Approximate convergence:</p>
+          <p>$$\mathbb{E}[f(x_k) - f^*] \leq \epsilon + O(\alpha G^2)$$</p>
+
+          <p><strong>Tradeoff:</strong></p>
+          <ul>
+            <li>Large $\alpha$: Faster initial progress, but larger final error</li>
+            <li>Small $\alpha$: Slower convergence, but better final accuracy</li>
+            <li>Noise from stochastic gradients prevents exact convergence</li>
+          </ul>
+
+          <p><strong>Practice:</strong> Often use constant step size with early stopping or learning rate schedules
+            (step decay, cosine annealing)</p>
+        </div>
+
+        <h3>Accelerated SGD Variants</h3>
+        <p>Modern deep learning uses adaptive step-size methods:</p>
+
+        <table style="width: 100%; border-collapse: collapse; margin: 1.5rem 0;">
+          <thead>
+            <tr style="background: var(--bg-secondary); border-bottom: 2px solid var(--border);">
+              <th style="padding: 1rem; text-align: left;">Method</th>
+              <th style="padding: 1rem; text-align: left;">Key Idea</th>
+              <th style="padding: 1rem; text-align: left;">Popularity</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 1rem;"><strong>Adagrad</strong> (2011)</td>
+              <td style="padding: 1rem;">Per-parameter learning rate scaling</td>
+              <td style="padding: 1rem;">Historical</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 1rem;"><strong>RMSProp</strong> (2012)</td>
+              <td style="padding: 1rem;">Exponential moving average of squared grads</td>
+              <td style="padding: 1rem;">Moderate</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 1rem;"><strong>Adadelta</strong> (2012)</td>
+              <td style="padding: 1rem;">Removes need for manual learning rate tuning</td>
+              <td style="padding: 1rem;">Moderate</td>
+            </tr>
+            <tr>
+              <td style="padding: 1rem;"><strong>Adam</strong> (2014)</td>
+              <td style="padding: 1rem;">RMSProp + Momentum + bias correction</td>
+              <td style="padding: 1rem;">Most popular!</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="steepest">
+        <h2>Steepest Descent in General Norms</h2>
+
+        <h3>Background: Level Sets and Tangent Vectors</h3>
+        <p>Before diving into steepest descent, we need to understand the geometry of optimization.</p>
+
+        <div class="definition-box">
+          <div class="box-title">Definition: Level Set</div>
+          <p>For a function $f: \mathbb{R}^n \to \mathbb{R}$, the <strong>level set</strong> at level $c$ is:</p>
+          <p>$$\mathcal{L}_c = \{x \in \mathbb{R}^n : f(x) = c\}$$</p>
+          <p>This is the set of all points where $f$ has the same value $c$.</p>
+        </div>
+
+        <div class="example-box">
+          <div class="box-title">Example: Rosenbrock's Function</div>
+          <p><strong>Function:</strong> $f(x_1, x_2) = (1-x_1)^2 + 100(x_2 - x_1^2)^2$</p>
+
+          <p>This is a famous test function in optimization. Its level sets form distinctive banana-shaped contours
+            around the optimal point $(1, 1)$.</p>
+
+          <p><strong>Level sets at different values:</strong></p>
+          <ul>
+            <li>$\mathcal{L}_{0.7}$: Small ellipse near the minimum</li>
+            <li>$\mathcal{L}_{7}$: Elongated "valley" shape</li>
+            <li>$\mathcal{L}_{70}$: Wider banana-shaped contour</li>
+            <li>$\mathcal{L}_{200}$: Outer curved region</li>
+          </ul>
+
+          <p>The narrow valley makes this problem challenging for many optimization algorithms!</p>
+        </div>
+
+        <div class="definition-box">
+          <div class="box-title">Definition: Tangent Vector</div>
+          <p>A vector $v$ is <strong>tangent</strong> to a curve $\gamma(t)$ at point $x$ if:</p>
+          <p>$$v = \frac{d\gamma}{dt}\bigg|_{t=0} \quad \text{where } \gamma(0) = x$$</p>
+
+          <p><strong>Physical interpretation:</strong> If $\gamma(t)$ represents position over time, then $v$ represents
+            velocity.</p>
+
+          <p><strong>Example:</strong> A satellite at position $\gamma(t)$ has velocity vector $v(t) = \gamma'(t)$,
+            which is tangent to its orbital curve.</p>
+        </div>
+
+        <div class="theorem-box">
+          <div class="box-title">Fundamental Property: Gradient Orthogonality</div>
+          <p><strong>Theorem:</strong> The gradient $\nabla f(x)$ is orthogonal to all tangent vectors of the level set
+            passing through $x$.</p>
+
+          <p><strong>Mathematically:</strong> If $v$ is tangent to the level set $\{y : f(y) = f(x)\}$ at $x$, then:</p>
+          <p>$$\nabla f(x)^T v = 0$$</p>
+        </div>
+
+        <div class="collapsible">
+          <div class="collapsible-header">
+            <h4>Proof of Gradient Orthogonality</h4>
+            <span class="collapsible-icon">▼</span>
+          </div>
+          <div class="collapsible-content">
+            <div class="collapsible-inner proof-box">
+              <div class="proof-step">
+                <div class="proof-step-title">Setup</div>
+                <p>Let $\gamma(t)$ be a curve lying on the level set $\mathcal{L}_c = \{y : f(y) = c\}$, with $\gamma(0)
+                  = x$.</p>
+                <p>Since $\gamma(t)$ lies on the level set: $f(\gamma(t)) = c$ for all $t$.</p>
+              </div>
+
+              <div class="proof-step">
+                <div class="proof-step-title">Apply Chain Rule</div>
+                <p>Differentiating both sides with respect to $t$:</p>
+                <p>$$\frac{d}{dt} f(\gamma(t)) = \frac{d}{dt} c = 0$$</p>
+
+                <p>By the chain rule:</p>
+                <p>$$\nabla f(\gamma(t))^T \gamma'(t) = 0$$</p>
+              </div>
+
+              <div class="proof-step">
+                <div class="proof-step-title">Evaluate at $t=0$</div>
+                <p>At $t = 0$, we have $\gamma(0) = x$ and $\gamma'(0) = v$ (the tangent vector), so:</p>
+                <p>$$\nabla f(x)^T v = 0$$</p>
+
+                <p>Therefore, $\nabla f(x)$ is orthogonal to $v$. ∎</p>
+
+                <div class="proof-step-explanation">
+                  <strong>Geometric intuition:</strong> The gradient always points in the direction of steepest
+                  increase, which must be perpendicular to the level set (where the function value doesn't change).
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3>Steepest Descent Direction</h3>
+        <p>Now we can properly define steepest descent. Gradient descent with Euclidean norm is just one choice. We can
+          define steepest descent in <em>any</em> norm!
+
+
+        <div class="definition-box">
+          <div class="box-title">Steepest Descent Direction</div>
+          <p>The steepest descent direction in norm $\|\cdot\|$ at $x$ is the solution to:</p>
+          <p>$$d^* = \arg\min_{\|d\| \leq 1} \nabla f(x)^T d$$</p>
+          <p>This finds the direction that decreases $f$ most rapidly per unit of $\|d\|$.</p>
+        </div>
+
+        <h3>Steepest Descent in Different Norms</h3>
+
+        <div class="example-box">
+          <div class="box-title">Examples by Norm</div>
+
+          <p><strong>1. $\ell_2$ norm (Euclidean):</strong></p>
+          <p>$$d^* = -\frac{\nabla f(x)}{\|\nabla f(x)\|_2}$$</p>
+          <p>This is standard gradient descent!</p>
+
+          <p><strong>2. $\ell_1$ norm:</strong></p>
+          <p>$$d^* = -e_i \quad \text{where} \quad i = \arg\max_j |[\nabla f(x)]_j|$$</p>
+          <p>This gives <strong>coordinate descent</strong>: move along the coordinate with largest gradient component.
+          </p>
+
+          <p><strong>3. $\ell_\infty$ norm:</strong></p>
+          <p>$$d^* = -\text{sign}(\nabla f(x))$$</p>
+          <p>Move in direction $-1$ or $+1$ along each coordinate based on gradient sign.</p>
+        </div>
+
+        <h3>Formal Properties of Steepest Descent</h3>
+
+        <div class="theorem-box">
+          <div class="box-title">Property 1: Directional Derivative Minimization</div>
+          <p><strong>Statement:</strong> The steepest descent direction $d^*$ minimizes the directional derivative of
+            $f$ at $x$.</p>
+          <p>$$d^* = \arg\min_{\|d\| \leq 1} \nabla f(x)^T d$$</p>
+          <p>This means $d^*$ points in the direction where $f$ decreases most rapidly (per unit distance in the given
+            norm).</p>
+        </div>
+
+        <div class="collapsible">
+          <div class="collapsible-header">
+            <h4>Proof of Property 1</h4>
+            <span class="collapsible-icon">▼</span>
+          </div>
+          <div class="collapsible-content">
+            <div class="collapsible-inner proof-box">
+              <div class="proof-step">
+                <div class="proof-step-title">Directional Derivative Formula</div>
+                <p>For a direction $d$ and small step size $t > 0$, the directional derivative is:</p>
+                <p>$$\frac{d}{dt} f(x + td)\bigg|_{t=0}$$</p>
+
+                <p>By the chain rule:</p>
+                <p>$$\frac{d}{dt} f(x + td)\bigg|_{t=0} = \nabla f(x)^T \frac{d(x + td)}{dt}\bigg|_{t=0} = \nabla f(x)^T
+                  d$$</p>
+              </div>
+
+              <div class="proof-step">
+                <div class="proof-step-title">Minimization Problem</div>
+                <p>To find the steepest descent direction, we minimize the directional derivative over all unit
+                  directions:</p>
+                <p>$$d^* = \arg\min_{\|d\| \leq 1} \nabla f(x)^T d$$</p>
+
+                <p>This finds the direction $d$ that makes $f$ decrease most rapidly. ∎</p>
+
+                <div class="proof-step-explanation">
+                  <strong>Intuition:</strong> The directional derivative tells us the rate of change of $f$ when moving
+                  in direction $d$. We want the direction that makes this rate as negative as possible.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="theorem-box">
+          <div class="box-title">Property 2: Strict Descent at Non-Stationary Points</div>
+          <p><strong>Statement:</strong> If $\nabla f(x^{(k)}) \neq 0$, then the steepest descent method strictly
+            decreases the objective:</p>
+          <p>$$f(x^{(k+1)}) < f(x^{(k)})$$</p>
+              <p>where $x^{(k+1)} = x^{(k)} + \alpha_k d^*$ for sufficiently small $\alpha_k > 0$.</p>
+        </div>
+
+        <div class="collapsible">
+          <div class="collapsible-header">
+            <h4>Proof of Property 2</h4>
+            <span class="collapsible-icon">▼</span>
+          </div>
+          <div class="collapsible-content">
+            <div class="collapsible-inner proof-box">
+              <div class="proof-step">
+                <div class="proof-step-title">Step 1: First-Order Taylor Series</div>
+                <p>For small step size $\alpha > 0$, we have the first-order approximation:</p>
+                <p>$$f(x^{(k+1)}) = f(x^{(k)} + \alpha d^*) = f(x^{(k)}) + \alpha \nabla f(x^{(k)})^T d^* + o(\alpha)$$
+                </p>
+
+                <p>where $o(\alpha)$ represents higher-order terms satisfying $\lim_{\alpha \to 0}
+                  \frac{o(\alpha)}{\alpha} = 0$.</p>
+              </div>
+
+              <div class="proof-step">
+                <div class="proof-step-title">Step 2: Rearrange</div>
+                <p>Rearranging:</p>
+                <p>$$f(x^{(k+1)}) - f(x^{(k)}) = \alpha \nabla f(x^{(k)})^T d^* + o(\alpha)$$</p>
+
+                <p>Factor out $\alpha$:</p>
+                <p>$$f(x^{(k+1)}) - f(x^{(k)}) = \alpha \left( \nabla f(x^{(k)})^T d^* + \frac{o(\alpha)}{\alpha}
+                  \right)$$</p>
+              </div>
+
+              <div class="proof-step">
+                <div class="proof-step-title">Step 3: Use Steepest Descent Property</div>
+                <p>Since $d^*$ is the steepest descent direction, we have:</p>
+                <p>$$\nabla f(x^{(k)})^T d^* < 0$$</p>
+                    <p>(assuming $\nabla f(x^{(k)}) \neq 0$)</p>
+
+                    <p>For sufficiently small $\alpha$, we have $\frac{o(\alpha)}{\alpha} \approx 0$, so:</p>
+                    <p>$$\nabla f(x^{(k)})^T d^* + \frac{o(\alpha)}{\alpha} < 0$$</p>
+              </div>
+
+              <div class="proof-step">
+                <div class="proof-step-title">Step 4: Conclude</div>
+                <p>Since $\alpha > 0$ and the term in parentheses is negative:</p>
+                <p>$$f(x^{(k+1)}) - f(x^{(k)}) < 0$$</p>
+
+                    <p>Therefore: $f(x^{(k+1)}) < f(x^{(k)})$ ∎</p>
+
+                        <div class="proof-step-explanation">
+                          <strong>Key insight:</strong> The steepest descent direction guarantees that we move downhill
+                          with respect to $f$. As long as we take a small enough step, the linear approximation
+                          dominates and we strictly decrease the objective.
+                        </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="application-box">
+          <div class="box-title">Visual Interpretation</div>
+          <p><strong>Typical steepest descent sequence:</strong></p>
+          <ul>
+            <li>Start at some initial point $x^{(0)}$</li>
+            <li>At each iteration, move perpendicular to the level set curve</li>
+            <li>The path zigzags across the valley, approaching the optimum</li>
+            <li>Each step strictly decreases the objective value</li>
+          </ul>
+          <p><strong>Geometric behavior:</strong> The iterates form a sequence of points where consecutive iterates lie
+            on different level sets, with each subsequent level set having a lower function value.</p>
+        </div>
+
+        <div class="theorem-box">
+          <div class="box-title">Property: Orthogonality to Level Sets</div>
+          <p>At each iterate $x_k$, the steepest descent direction is <strong>orthogonal to the level set</strong> $\{x
+            : f(x) = f(x_k)\}$ in the dual norm.</p>
+
+          <p><strong>Proof idea:</strong> The gradient $\nabla f(x)$ is normal to the tangent space of the level set.
+            The steepest descent direction aligns with this normal in the given norm.</p>
+        </div>
+
+        <div class="theorem-box">
+          <div class="box-title">Convergence of Steepest Descent</div>
+          <p>If $f$ is continuously differentiable and bounded below, then steepest descent (with appropriate step size)
+            satisfies:</p>
+          <p>$$\lim_{k \to \infty} \|\nabla f(x_k)\| = 0$$</p>
+          <p>Converges to a stationary point regardless of norm choice!</p>
+        </div>
+      </section>
+
+      <section id="applications">
+        <h2>Applications</h2>
+
+        <div class="application-box">
+          <div class="box-title">Application 1: Training Deep Neural Networks</div>
+          <p><strong>Problem:</strong> Minimize loss $\mathcal{L}(\theta) = \frac{1}{N}\sum_{i=1}^N \ell(f_\theta(x_i),
+            y_i)$ where $f_\theta$ is a neural network.</p>
+
+          <p><strong>Why SGD?</strong></p>
+          <ul>
+            <li>Datasets: $N = 10^6$ to $10^9$ samples</li>
+            <li>Parameters: $\theta \in \mathbb{R}^n$ with $n = 10^6$ to $10^{11}$</li>
+            <li>Computing full gradient is impossible!</li>
+          </ul>
+
+          <p><strong>Solution:</strong> Mini-batch SGD with Adam optimizer</p>
+          <p>Typical settings: Batch size 32-256, learning rate $10^{-3}$ to $10^{-4}$</p>
+        </div>
+
+        <div class="application-box">
+          <div class="box-title">Application 2: Online Learning</div>
+          <p><strong>Scenario:</strong> Data arrives in a stream, must update model in real-time.</p>
+
+          <p>SGD naturally handles this: just use each new data point as it arrives!</p>
+          <p>$$\theta_{t+1} = \theta_t - \alpha_t \nabla \ell(\theta_t; (x_t, y_t))$$</p>
+
+          <p><strong>Applications:</strong> Recommendation systems, fraud detection, ad click prediction</p>
+        </div>
+
+        <div class="application-box">
+          <div class="box-title">Application 3: Coordinate Descent ($\ell_1$ Steepest Descent)</div>
+          <p><strong>Problem:</strong> Minimize $f(x) = \frac{1}{2}\|Ax - b\|^2 + \lambda \|x\|_1$ (LASSO)</p>
+
+          <p><strong>Coordinate descent:</strong> At each iteration, optimize over one coordinate:</p>
+          <p>$$x_i^{(k+1)} = \arg\min_{x_i} f(x_1^{(k)}, \ldots, x_{i-1}^{(k)}, x_i, x_{i+1}^{(k)}, \ldots, x_n^{(k)})$$
+          </p>
+
+          <p>This is steepest descent in $\ell_1$ norm! Very efficient for sparse problems.</p>
+        </div>
+      </section>
+
+      <div
+        style="margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--border); display: flex; justify-content: space-between;">
+        <a href="02-convergence-analysis.html" class="btn btn-secondary">← Module 2</a>
+        <a href="04-newton-method.html" class="btn btn-primary">Next: Newton's Method →</a>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Optimization Theory Crash Course | Module 3</p>
+      <p><button onclick="scrollToTop()"
+          style="background: none; border: none; color: var(--primary); cursor: pointer; text-decoration: underline;">↑
+          Back to Top</button></p>
+    </div>
+  </footer>
+
+  <script src="../script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      renderMathInElement(document.body, {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "$", right: "$", display: false }
+        ],
+        throwOnError: false
+      });
+    });
+  </script>
+</body>
+
+</html>

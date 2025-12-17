@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 8: Lagrange Multipliers | Optimization Crash Course</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="site-logo">📊 Optimization Theory</div>
+      <nav class="site-nav">
+        <a href="../index.html">← Home</a>
+        <a href="../index.html#lectures">Lectures</a>
+        <a href="../reference/quick-guide.html">Quick Reference</a>
+        <button id="theme-toggle" class="theme-toggle" onclick="toggleTheme()">🌙 Dark</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container-wide" style="margin-top: 2rem; display: grid; grid-template-columns: 250px 1fr; gap: 2rem;">
+    <aside class="toc">
+      <h3>Contents</h3>
+      <ul>
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#motivation">Motivation</a></li>
+        <li><a href="#lagrangian">Lagrangian Function</a></li>
+        <li><a href="#equality">Equality Constraints</a></li>
+        <li><a href="#inequality">Inequality Constraints (KKT)</a></li>
+        <li><a href="#duality">Duality Theory</a></li>
+        <li><a href="#applications">Applications</a></li>
+      </ul>
+      <div style="margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+        <button onclick="expandAllProofs()" class="btn btn-secondary"
+          style="width: 100%; margin-bottom: 0.5rem; padding: 0.5rem;">Expand All</button>
+        <button onclick="collapseAllProofs()" class="btn btn-secondary" style="width: 100%; padding: 0.5rem;">Collapse
+          All</button>
+      </div>
+    </aside>
+
+    <article>
+      <h1>Module 8: Lagrange Multipliers & Constrained Optimization</h1>
+
+      <section id="overview">
+        <h2>Overview</h2>
+        <p>Most real-world optimization problems have constraints! The Lagrange multiplier method is the fundamental
+          tool for solving constrained optimization problems, converting them into unconstrained problems we can attack
+          with our previous methods.</p>
+
+        <div class="application-box">
+          <div class="box-title">Why Constrained Optimization?</div>
+          <p><strong>Real-world constraints:</strong></p>
+          <ul>
+            <li><strong>Resource limits:</strong> Budget ≤ \$1M, Time ≤ 40 hours/week</li>
+            <li><strong>Physical constraints:</strong> Temperature ≥ 0 Kelvin, Probability ≤ 1</li>
+            <li><strong>Design requirements:</strong> Beam must support 1000kg, Network must handle 10Gb/s</li>
+            <li><strong>Equilibrium conditions:</strong> Supply = Demand, Flow conservation</li>
+          </ul>
+        </div>
+
+        <h3>Learning Objectives</h3>
+        <ul>
+          <li>Understand the geometry of constrained optimization</li>
+          <li>Master the Lagrange multiplier method for equality constraints</li>
+          <li>Learn KKT conditions for inequality constraints</li>
+          <li>Interpret Lagrange multipliers economically (shadow prices)</li>
+          <li>Apply to real-world engineering and economics problems</li>
+        </ul>
+      </section>
+
+      <section id="motivation">
+        <h2>The Problem with Constraints</h2>
+
+        <div class="definition-box">
+          <div class="box-title">General Constrained Optimization Problem</div>
+          <p>$$\begin{aligned}
+            \min_{x \in \mathbb{R}^n} \quad & f(x) \\
+            \text{subject to} \quad & h_i(x) = 0, \quad i = 1, \ldots, m \\
+            & g_j(x) \leq 0, \quad j = 1, \ldots, p
+            \end{aligned}$$</p>
+          <p>where:</p>
+          <ul>
+            <li>$f: \mathbb{R}^n \to \mathbb{R}$ is the <strong>objective function</strong></li>
+            <li>$h_i: \mathbb{R}^n \to \mathbb{R}$ are <strong>equality constraints</strong></li>
+            <li>$g_j: \mathbb{R}^n \to \mathbb{R}$ are <strong>inequality constraints</strong></li>
+          </ul>
+        </div>
+
+        <h3>Why Can't We Just Use $\nabla f(x^*) = 0$?</h3>
+        <p>The unconstrained FONC $\nabla f(x^*) = 0$ doesn't work for constrained problems!</p>
+
+        <div class="example-box">
+          <div class="box-title">Example: Minimum on a Circle</div>
+          <p><strong>Problem:</strong> Minimize $f(x_1, x_2) = x_1$ subject to $x_1^2 + x_2^2 = 1$</p>
+
+          <p><strong>Geometric solution:</strong> The minimum clearly occurs at $x^* = (-1, 0)$ on the circle.</p>
+
+          <p><strong>But:</strong> $\nabla f(x^*) = \begin{pmatrix} 1 \\ 0 \end{pmatrix} \neq 0$!</p>
+
+          <p>The gradient is <em>not</em> zero at the constrained minimum. We need new optimality conditions!</p>
+        </div>
+
+        <h3>Geometric Intuition</h3>
+        <p>At a constrained minimum $x^*$:</p>
+        <ul>
+          <li>We can't move in arbitrary directions (only along the constraint surface)</li>
+          <li>$\nabla f(x^*)$ should be <strong>orthogonal to the constraint surface</strong></li>
+          <li>Otherwise, we could move along the surface to decrease $f$</li>
+        </ul>
+      </section>
+
+      <section id="lagrangian">
+        <h2>The Lagrangian Function</h2>
+
+        <p><strong>Big idea:</strong> Convert a constrained problem into an unconstrained one by incorporating
+          constraints into the objective!</p>
+
+        <div class="definition-box">
+          <div class="box-title">Lagrangian (Equality Constraint Only)</div>
+          <p>For the problem:</p>
+          <p>$$\begin{aligned}
+            \min \quad & f(x) \\
+            \text{s.t.} \quad & h(x) = 0
+            \end{aligned}$$</p>
+
+          <p>The <strong>Lagrangian</strong> is:</p>
+          <p>$$\mathcal{L}(x, \lambda) = f(x) + \lambda^T h(x)$$</p>
+
+          <p>where $\lambda \in \mathbb{R}^m$ are the <strong>Lagrange multipliers</strong>.</p>
+        </div>
+
+        <p><strong>Interpretation:</strong> The Lagrange multipliers $\lambda_i$ measure how much the optimal value
+          would improve if we relaxed constraint $h_i(x) = 0$ slightly.</p>
+      </section>
+
+      <section id="equality">
+        <h2>Lagrange Multiplier Theorem (Equality Constraints)</h2>
+
+        <div class="theorem-box">
+          <div class="box-title">First-Order Necessary Condition (FONC) for Equality Constraints</div>
+          <p>Suppose $x^*$ is a local minimum of:</p>
+          <p>$$\begin{aligned}
+            \min \quad & f(x) \\
+            \text{s.t.} \quad & h_i(x) = 0, \quad i = 1, \ldots, m
+            \end{aligned}$$</p>
+
+          <p>and $x^*$ is a <strong>regular point</strong> (i.e., $\nabla h_1(x^*), \ldots, \nabla h_m(x^*)$ are
+            linearly independent).</p>
+
+          <p>Then there exist <strong>Lagrange multipliers</strong> $\lambda^* \in \mathbb{R}^m$ such that:</p>
+          <p>$$\nabla_x \mathcal{L}(x^*, \lambda^*) = \nabla f(x^*) + \sum_{i=1}^m \lambda_i^* \nabla h_i(x^*) = 0$$</p>
+          <p>$$h(x^*) = 0$$</p>
+        </div>
+
+        <h3>Geometric Interpretation</h3>
+        <p>The condition $\nabla f(x^*) + \sum_i \lambda_i^* \nabla h_i(x^*) = 0$ means:</p>
+        <p>$$\nabla f(x^*) = -\sum_{i=1}^m \lambda_i^* \nabla h_i(x^*)$$</p>
+
+        <p><strong>Meaning:</strong> $\nabla f(x^*)$ lies in the <strong>normal space</strong> to the constraint surface
+          (spanned by $\nabla h_i(x^*)$).</p>
+
+        <p>Equivalently, $\nabla f(x^*)$ is <strong>orthogonal to the tangent space</strong> (all directions we can move
+          while staying on the constraint surface).</p>
+
+        <div class="collapsible">
+          <div class="collapsible-header">
+            <h4>Intuitive Proof Sketch</h4>
+            <span class="collapsible-icon">▼</span>
+          </div>
+          <div class="collapsible-content">
+            <div class="collapsible-inner proof-box">
+              <div class="proof-step">
+                <div class="proof-step-title">Step 1: Tangent Space</div>
+                <p>The <strong>tangent space</strong> $T(x^*)$ at $x^*$ consists of all vectors $d$ such that:</p>
+                <p>$$\nabla h_i(x^*)^T d = 0 \quad \text{for all } i$$</p>
+                <p>These are directions we can move while staying on the constraint surface (to first order).</p>
+              </div>
+
+              <div class="proof-step">
+                <div class="proof-step-title">Step 2: Optimality in Tangent Directions</div>
+                <p>Since $x^*$ is a local minimum on the constraint surface, moving in any tangent direction $d \in
+                  T(x^*)$ cannot decrease $f$ (to first order):</p>
+                <p>$$\nabla f(x^*)^T d \geq 0 \quad \text{for all } d \in T(x^*)$$</p>
+
+                <p>But we can move in direction $d$ or $-d$, so:</p>
+                <p>$$\nabla f(x^*)^T d = 0 \quad \text{for all } d \in T(x^*)$$</p>
+
+                <div class="proof-step-explanation">
+                  <strong>Key insight:</strong> $\nabla f(x^*)$ must be orthogonal to all tangent directions!
+                </div>
+              </div>
+
+              <div class="proof-step">
+                <div class="proof-step-title">Step 3: Normal Space</div>
+                <p>The <strong>normal space</strong> $N(x^*)$ is the orthogonal complement of $T(x^*)$. It's spanned by
+                  $\{\nabla h_1(x^*), \ldots, \nabla h_m(x^*)\}$.</p>
+
+                <p>Since $\nabla f(x^*) \perp T(x^*)$, we have $\nabla f(x^*) \in N(x^*)$.</p>
+
+                <p>Therefore:</p>
+                <p>$$\nabla f(x^*) = \sum_{i=1}^m \lambda_i^* \nabla h_i(x^*)$$</p>
+
+                <p>for some $\lambda^*$. Rearranging gives the FONC! ∎</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="example-box">
+          <div class="box-title">Example: Minimum on a Circle</div>
+          <p><strong>Problem:</strong> $\min \, x_1$ subject to $x_1^2 + x_2^2 = 1$</p>
+
+          <p><strong>Lagrangian:</strong> $\mathcal{L}(x, \lambda) = x_1 + \lambda(x_1^2 + x_2^2 - 1)$</p>
+
+          <p><strong>FONC:</strong></p>
+          <p>$$\begin{aligned}
+            \frac{\partial \mathcal{L}}{\partial x_1} &= 1 + 2\lambda x_1 = 0 \\
+            \frac{\partial \mathcal{L}}{\partial x_2} &= 2\lambda x_2 = 0 \\
+            \frac{\partial \mathcal{L}}{\partial \lambda} &= x_1^2 + x_2^2 - 1 = 0
+            \end{aligned}$$</p>
+
+          <p><strong>From equation 2:</strong> $x_2 = 0$ (assuming $\lambda \neq 0$)</p>
+          <p><strong>From equation 3:</strong> $x_1 = \pm 1$</p>
+          <p><strong>From equation 1:</strong> $1 + 2\lambda(\pm 1) = 0 \Rightarrow \lambda = \mp 1/2$</p>
+
+          <p><strong>Candidates:</strong> $(1, 0), (-1, 0)$ with $\lambda = -1/2, 1/2$ respectively.</p>
+          <p><strong>Solution:</strong> The minimum is at $(-1, 0)$ with $f = -1$.</p>
+        </div>
+      </section>
+
+      <section id="inequality">
+        <h2>KKT Conditions (Inequality Constraints)</h2>
+
+        <p>When we add inequality constraints $g_j(x) \leq 0$, we get the <strong>Karush-Kuhn-Tucker (KKT)
+            conditions</strong>.</p>
+
+        <div class="definition-box">
+          <div class="box-title">Lagrangian with Inequality Constraints</div>
+          <p>$$\mathcal{L}(x, \lambda, \mu) = f(x) + \sum_{i=1}^m \lambda_i h_i(x) + \sum_{j=1}^p \mu_j g_j(x)$$</p>
+          <p>where $\mu_j \geq 0$ are multipliers for inequality constraints.</p>
+        </div>
+
+        <div class="theorem-box">
+          <div class="box-title">KKT Necessary Conditions</div>
+          <p>If $x^*$ is a local minimum and regularity conditions hold, then there exist $\lambda^*, \mu^*$ such that:
+          </p>
+
+          <p><strong>1. Stationarity:</strong></p>
+          <p>$$\nabla_x \mathcal{L}(x^*, \lambda^*, \mu^*) = \nabla f(x^*) + \sum_i \lambda_i^* \nabla h_i(x^*) + \sum_j
+            \mu_j^* \nabla g_j(x^*) = 0$$</p>
+
+          <p><strong>2. Primal feasibility:</strong></p>
+          <p>$$h_i(x^*) = 0, \quad g_j(x^*) \leq 0$$</p>
+
+          <p><strong>3. Dual feasibility:</strong></p>
+          <p>$$\mu_j^* \geq 0$$</p>
+
+          <p><strong>4. Complementary slackness:</strong></p>
+          <p>$$\mu_j^* g_j(x^*) = 0 \quad \text{for all } j$$</p>
+        </div>
+
+        <h3>Understanding Complementary Slackness</h3>
+        <p>$\mu_j^* g_j(x^*) = 0$ means: for each inequality constraint $j$,</p>
+        <ul>
+          <li><strong>Either</strong> $\mu_j^* = 0$ (constraint is inactive, doesn't affect optimum), or</li>
+          <li><strong>or</strong> $g_j(x^*) = 0$ (constraint is active/tight at optimum), or</li>
+          <li><strong>or both</strong></li>
+        </ul>
+
+        <p><strong>Geometric meaning:</strong> Only active constraints "push back" against the objective (have $\mu_j^*
+          > 0$).</p>
+
+        <div class="example-box">
+          <div class="box-title">Example: Constrained Quadratic</div>
+          <p><strong>Problem:</strong> $\min \, (x_1 - 2)^2 + (x_2 - 2)^2$ subject to $x_1 + x_2 \leq 1$, $x_1, x_2 \geq
+            0$</p>
+
+          <p><strong>Lagrangian:</strong></p>
+          <p>$$\mathcal{L} = (x_1-2)^2 + (x_2-2)^2 + \mu_1(x_1 + x_2 - 1) - \mu_2 x_1 - \mu_3 x_2$$</p>
+
+          <p><strong>KKT conditions lead to solution:</strong> $x^* = (0.5, 0.5)$ with $\mu_1^* = 4, \mu_2^* = \mu_3^* =
+            0$</p>
+
+          <p>The constraint $x_1 + x_2 \leq 1$ is active (tight), while $x_1, x_2 \geq 0$ are inactive.</p>
+        </div>
+
+        <div class="theorem-box">
+          <div class="box-title">KKT Sufficient Conditions (Convex Case)</div>
+          <p>If $f$ and $g_j$ are convex, and $h_i$ are affine (linear), then KKT conditions are <strong>both necessary
+              and sufficient</strong> for global optimality!</p>
+
+          <p><strong>Practical importance:</strong> For convex programs, checking KKT conditions verifies global
+            optimality.</p>
+        </div>
+      </section>
+
+      <!-- Duality Theory -->
+      <section id="duality">
+        <h2>Duality Theory</h2>
+
+        <p>Every constrained optimization problem has an associated <strong>dual problem</strong>. Duality provides deep
+          insights into optimization structure and enables powerful solution techniques!</p>
+
+        <div class="definition-box">
+          <div class="box-title">The Primal Problem</div>
+          <p>Consider the general constrained problem (called the <strong>primal</strong>):</p>
+          <p>$$\begin{aligned}
+            p^* = \min_x \quad & f(x) \\
+            \text{s.t.} \quad & h_i(x) = 0, \quad i = 1, \ldots, m \\
+            & g_j(x) \leq 0, \quad j = 1, \ldots, p
+            \end{aligned}$$</p>
+          <p>The <strong>Lagrangian</strong> is:</p>
+          <p>$$\mathcal{L}(x, \lambda, \mu) = f(x) + \sum_{i=1}^m \lambda_i h_i(x) + \sum_{j=1}^p \mu_j g_j(x)$$</p>
+        </div>
+
+        <div class="definition-box">
+          <div class="box-title">The Lagrangian Dual Function</div>
+          <p>The <strong>dual function</strong> is defined as:</p>
+          <p>$$g(\lambda, \mu) = \inf_{x} \mathcal{L}(x, \lambda, \mu)$$</p>
+          <p><strong>Meaning:</strong> For fixed multipliers $(\lambda, \mu)$, minimize the Lagrangian over $x$.</p>
+          <p><strong>Key property:</strong> $g(\lambda, \mu)$ is always <strong>concave</strong> in $(\lambda, \mu)$,
+            even if $f$ is not convex!</p>
+        </div>
+
+        <div class="definition-box">
+          <div class="box-title">The Dual Problem</div>
+          <p>The <strong>Lagrangian dual problem</strong> is:</p>
+          <p>$$\begin{aligned}
+            d^* = \max_{\lambda, \mu} \quad & g(\lambda, \mu) \\
+            \text{s.t.} \quad & \mu \geq 0
+            \end{aligned}$$</p>
+          <p><strong>Important:</strong> This is a <strong>concave maximization</strong> problem (equivalent to convex
+            minimization), regardless of the primal!</p>
+        </div>
+
+        <h3>Weak Duality</h3>
+        <div class="theorem-box">
+          <div class="box-title">Theorem: Weak Duality</div>
+          <p>For any feasible primal $x$ and any dual feasible $(\lambda, \mu)$ with $\mu \geq 0$:</p>
+          <p>$$g(\lambda, \mu) \leq f(x)$$</p>
+          <p>In particular:</p>
+          <p>$$d^* \leq p^*$$</p>
+          <p><strong>Interpretation:</strong> The dual optimal value is a <strong>lower bound</strong> on the primal
+            optimal value!</p>
+        </div>
+
+        <div class="collapsible">
+          <div class="collapsible-header">
+            <h4>Proof of Weak Duality</h4>
+            <span class="collapsible-icon">▼</span>
+          </div>
+          <div class="collapsible-content">
+            <div class="collapsible-inner proof-box">
+              <div class="proof-step">
+                <div class="proof-step-title">Proof</div>
+                <p>Let $x$ be primal feasible. Then $h_i(x) = 0$ and $g_j(x) \leq 0$ for all $i, j$.</p>
+                <p>For any $\mu \geq 0$:</p>
+                <p>$$\mathcal{L}(x, \lambda, \mu) = f(x) + \sum_i \lambda_i \cdot 0 + \sum_j \mu_j g_j(x)$$</p>
+                <p>$$\leq f(x) + 0 + 0 = f(x)$$</p>
+                <p>since $\mu_j \geq 0$ and $g_j(x) \leq 0$ means $\mu_j g_j(x) \leq 0$.</p>
+
+                <p style="margin-top: 1rem;">Since this holds for all $x$:</p>
+                <p>$$g(\lambda, \mu) = \inf_x \mathcal{L}(x, \lambda, \mu) \leq \mathcal{L}(x, \lambda, \mu) \leq f(x)$$
+                </p>
+
+                <p>This holds for all primal feasible $x$, so:</p>
+                <p>$$g(\lambda, \mu) \leq p^* = \min_{\text{feasible } x} f(x)$$</p>
+
+                <p>Since this holds for all dual feasible $(\lambda, \mu)$:</p>
+                <p>$$d^* = \max_{\mu \geq 0} g(\lambda, \mu) \leq p^*$$ ∎</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3>Strong Duality</h3>
+        <div class="theorem-box">
+          <div class="box-title">Theorem: Strong Duality</div>
+          <p><strong>Under certain conditions</strong> (e.g., constraint qualifications), we have <strong>strong
+              duality</strong>:</p>
+          <p>$$d^* = p^*$$</p>
+          <p><strong>Meaning:</strong> No duality gap! The dual optimal equals the primal optimal.</p>
+          <p><strong>Importance:</strong> When strong duality holds:</p>
+          <ul>
+            <li>We can solve the dual instead of the primal</li>
+            <li>KKT conditions are necessary AND sufficient for optimality</li>
+            <li>Complementary slackness holds: $\mu_j^* g_j(x^*) = 0$</li>
+          </ul>
+        </div>
+
+        <h3>Slater's Condition (Constraint Qualification)</h3>
+        <div class="theorem-box">
+          <div class="box-title">Slater's Condition for Strong Duality</div>
+          <p><strong>If:</strong></p>
+          <ol>
+            <li>$f$ and $g_j$ are convex functions</li>
+            <li>$h_i$ are affine (linear) functions</li>
+            <li>There exists a <strong>strictly feasible point</strong> $\tilde{x}$ such that:
+              <ul style="margin-left: 1.5rem;">
+                <li>$h_i(\tilde{x}) = 0$ for all $i$</li>
+                <li>$g_j(\tilde{x}) < 0$ for all $j$ (strict inequality!)</li>
+              </ul>
+            </li>
+          </ol>
+          <p><strong>Then:</strong> Strong duality holds: $d^* = p^*$</p>
+        </div>
+
+        <p><strong>Interpretation:</strong> Slater's condition says there must be a point in the <em>interior</em> of
+          the feasible region (all inequality constraints strictly satisfied). This rules out degenerate cases.</p>
+
+        <div class="example-box">
+          <div class="box-title">Example: Duality for Quadratic Program</div>
+          <p><strong>Primal Problem:</strong></p>
+          <p>$$\begin{aligned}
+            \min \quad & \frac{1}{2}x^T Q x + c^T x \\
+            \text{s.t.} \quad & Ax \leq b
+            \end{aligned}$$</p>
+          <p>where $Q \succ 0$ (positive definite).</p>
+
+          <p><strong>Step 1: Form Lagrangian</strong></p>
+          <p>$$\mathcal{L}(x, \mu) = \frac{1}{2}x^T Q x + c^T x + \mu^T(Ax - b)$$</p>
+
+          <p><strong>Step 2: Dual Function</strong></p>
+          <p>$$g(\mu) = \inf_x \mathcal{L}(x, \mu)$$</p>
+          <p>Setting $\nabla_x \mathcal{L} = 0$:</p>
+          <p>$$Qx + c + A^T \mu = 0 \quad \Rightarrow \quad x^*(\mu) = -Q^{-1}(c + A^T \mu)$$</p>
+
+          <p>Substituting back:</p>
+          <p>$$g(\mu) = -\frac{1}{2}(c + A^T\mu)^T Q^{-1}(c + A^T\mu) - b^T \mu$$</p>
+
+          <p><strong>Step 3: Dual Problem</strong></p>
+          <p>$$\begin{aligned}
+            \max_\mu \quad & g(\mu) \\
+            \text{s.t.} \quad & \mu \geq 0
+            \end{aligned}$$</p>
+
+          <p><strong>Note:</strong> Since $Q \succ 0$, Slater's condition is satisfied if the primal is feasible. Strong
+            duality holds!</p>
+        </div>
+
+        <h3>Duality Gap</h3>
+        <p>The <strong>duality gap</strong> is defined as:</p>
+        <p>$$\text{gap} = p^* - d^*$$</p>
+
+        <div class="application-box">
+          <div class="box-title">Using the Duality Gap</div>
+          <ul>
+            <li><strong>gap = 0:</strong> Strong duality holds</li>
+            <li><strong>gap > 0:</strong> Weak duality only (non-convex problems, no constraint qualification)</li>
+            <li><strong>Practical use:</strong> The dual optimal $d^*$ provides a <strong>lower bound</strong> on the
+              primal optimal $p^*$
+              <ul style="margin-left: 1.5rem;">
+                <li>If we have primal feasible $x$ with $f(x) = 10$</li>
+                <li>And dual feasible $(\lambda, \mu)$ with $g(\lambda, \mu) = 8$</li>
+                <li>Then we know: $8 \leq p^* \leq 10$</li>
+                <li>Max possible optimality gap: 2</li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+
+        <h3>Complementary Slackness (Revisited via Duality)</h3>
+        <div class="theorem-box">
+          <div class="box-title">Complementary Slackness Conditions</div>
+          <p>If strong duality holds and $(x^*, \lambda^*, \mu^*)$ are primal and dual optimal, then:</p>
+          <p>$$\mu_j^* g_j(x^*) = 0 \quad \text{for all } j$$</p>
+
+          <p><strong>Interpretation:</strong></p>
+          <ul>
+            <li>If $\mu_j^* > 0$ (dual variable active), then $g_j(x^*) = 0$ (constraint is tight)</li>
+            <li>If $g_j(x^*) < 0$ (constraint inactive), then $\mu_j^*=0$ (no "pressure" from constraint)</li>
+          </ul>
+
+          <p><strong>Why it matters:</strong> Tells us which constraints are <strong>active</strong> at the optimum!</p>
+        </div>
+
+        <div class="example-box">
+          <div class="box-title">Example: Linear Programming Duality</div>
+          <p><strong>Primal (LP):</strong></p>
+          <p>$$\begin{aligned}
+            \min \quad & c^T x \\
+            \text{s.t.} \quad & Ax \geq b \\
+            & x \geq 0
+            \end{aligned}$$</p>
+
+          <p><strong>Dual (LP):</strong></p>
+          <p>$$\begin{aligned}
+            \max \quad & b^T y \\
+            \text{s.t.} \quad & A^T y \leq c \\
+            & y \geq 0
+            \end{aligned}$$</p>
+
+          <p><strong>Strong Duality:</strong> For LPs, strong duality <strong>always holds</strong> if both primal and
+            dual are feasible!</p>
+
+          <p><strong>Economic interpretation:</strong></p>
+          <ul>
+            <li>Primal: Producer minimizing cost</li>
+            <li>Dual: Consumer maximizing value</li>
+            <li>At equilibrium: cost = value (no arbitrage!)</li>
+          </ul>
+        </div>
+
+        <h3>Why Duality is Powerful</h3>
+        <div class="application-box">
+          <div class="box-title">Advantages of the Dual Problem</div>
+          <ul>
+            <li><strong>Easier to solve:</strong> Dual may have fewer variables or better structure</li>
+            <li><strong>Convex:</strong> Dual is always a concave maximization (convex minimization)</li>
+            <li><strong>Bounds:</strong> Provides lower bounds on the optimal value during optimization</li>
+            <li><strong>Sensitivity:</strong> Dual variables $(\lambda^*, \mu^*)$ give sensitivity of $p^*$ to
+              constraint changes</li>
+            <li><strong>Algorithms:</strong> Many algorithms (interior point, decomposition) exploit duality</li>
+            <li><strong>ML applications:</strong> SVM dual formulation enables kernel trick!</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="applications">
+        <h2>Applications</h2>
+
+        <div class="application-box">
+          <div class="box-title">Application 1: Portfolio Optimization (Markowitz)</div>
+          <p><strong>Problem:</strong> Allocate wealth among $n$ assets to minimize risk while achieving target return.
+          </p>
+
+          <p>$$\begin{aligned}
+            \min \quad & \frac{1}{2} x^T \Sigma x & \text{(minimize variance)} \\
+            \text{s.t.} \quad & \mu^T x = r_{\text{target}} & \text{(achieve return)} \\
+            & \mathbf{1}^T x = 1 & \text{(fully invested)} \\
+            & x \geq 0 & \text{(no shorting)}
+            \end{aligned}$$</p>
+
+          <p>where $\Sigma$ is the covariance matrix, $\mu$ is the expected returns vector.</p>
+
+          <p><strong>Solution:</strong> Use KKT conditions (convex problem!).</p>
+        </div>
+
+        <div class="application-box">
+          <div class="box-title">Application 2: Support Vector Machines (SVM)</div>
+          <p><strong>Problem:</strong> Find the maximum margin hyperplane separating two classes.</p>
+
+          <p>$$\begin{aligned}
+            \min \quad & \frac{1}{2}\|w\|^2 \\
+            \text{s.t.} \quad & y_i(w^T x_i + b) \geq 1 \quad \text{for all } i
+            \end{aligned}$$</p>
+
+          <p><strong>Dual problem</strong> (via Lagrange multipliers):</p>
+          <p>$$\max \quad \sum_i \alpha_i - \frac{1}{2}\sum_{i,j} \alpha_i \alpha_j y_i y_j x_i^T x_j$$</p>
+          <p>subject to $\alpha_i \geq 0$, $\sum_i \alpha_i y_i = 0$</p>
+
+          <p>This dual formulation enables the "kernel trick" in machine learning!</p>
+        </div>
+
+        <div class="application-box">
+          <div class="box-title">Application 3: Optimal Control</div>
+          <p><strong>Problem:</strong> Find control input $u(t)$ to minimize cost while satisfying dynamics.</p>
+
+          <p>$$\begin{aligned}
+            \min \quad & \int_0^T [x(t)^T Q x(t) + u(t)^T R u(t)] dt \\
+            \text{s.t.} \quad & \dot{x}(t) = Ax(t) + Bu(t) & \text{(dynamics)} \\
+            & x(0) = x_0 & \text{(initial condition)}
+            \end{aligned}$$</p>
+
+          <p><strong>Solution:</strong> Lagrange multipliers lead to the <strong>Hamiltonian</strong> and optimal
+            control theory!</p>
+        </div>
+
+        <h3>Economic Interpretation: Shadow Prices</h3>
+        <p>The Lagrange multiplier $\lambda_i^*$ for constraint $h_i(x) = b_i$ represents the <strong>shadow
+            price</strong>:</p>
+        <p>$$\lambda_i^* \approx \frac{\partial f^*}{\partial b_i}$$</p>
+
+        <p><strong>Meaning:</strong> $\lambda_i^*$ tells you how much the optimal objective value would improve if you
+          could relax constraint $i$ slightly (increase $b_i$ by a small amount).</p>
+
+        <p><strong>Example:</strong> In production planning, if the constraint is "labor hours ≤ 1000", then
+          $\lambda^*_{\text{labor}}= \$50$ means hiring one more hour of labor would increase profit by approximately
+          \$50.</p>
+      </section>
+
+      <div
+        style="margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--border); display: flex; justify-content: space-between;">
+        <a href="07-linear-programming.html" class="btn btn-secondary">← Module 7: Linear Programming</a>
+        <a href="../index.html" class="btn btn-primary">Complete! Return Home →</a>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Optimization Theory Crash Course | Module 8</p>
+      <p><button onclick="scrollToTop()"
+          style="background: none; border: none; color: var(--primary); cursor: pointer; text-decoration: underline;">↑
+          Back to Top</button></p>
+    </div>
+  </footer>
+
+  <script src="../script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      renderMathInElement(document.body, {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "$", right: "$", display: false }
+        ],
+        throwOnError: false
+      });
+    });
+  </script>
+</body>
+
+</html>

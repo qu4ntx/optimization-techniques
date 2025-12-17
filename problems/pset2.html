@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Problem Set 2: Subgradients & Constrained Methods | Optimization Crash Course</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="site-logo">📊 Optimization Theory</div>
+      <nav class="site-nav">
+        <a href="../index.html">← Home</a>
+        <button id="theme-toggle" class="theme-toggle" onclick="toggleTheme()">🌙 Dark</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="margin-top: 2rem;">
+    <h1>Problem Set 2: Subgradients & Constrained Methods</h1>
+
+    <div class="application-box" style="margin-bottom: 2rem;">
+      <div class="box-title">Topics: Subgradient Method, Projected Gradient, Penalty Methods</div>
+      <p>Entirely different from pset4 - focuses on non-smooth optimization and projection techniques</p>
+    </div>
+
+    <!-- Problem 1: Subgradient Calculation -->
+    <div class="theorem-box" style="margin: 2rem 0;">
+      <div class="box-title">Problem 1: Subgradient of Non-Smooth Functions</div>
+      <p>Compute the subdifferential $\partial f(x)$ at the given points:</p>
+      <p>(a) $f(x) = |x|$ at $x = 0$ and $x = 2$</p>
+      <p>(b) $f(x) = \max\{x^2 - 1, 2x + 1\}$ at $x = 0$ and $x = 1$</p>
+      <p>(c) $f(x_1, x_2) = |x_1| + 2|x_2|$ at $(0, 0)$ and $(1, -1)$</p>
+    </div>
+
+    <div class="collapsible">
+      <div class="collapsible-header">
+        <h4>Full Solution</h4>
+        <span class="collapsible-icon">▼</span>
+      </div>
+      <div class="collapsible-content">
+        <div class="collapsible-inner proof-box">
+          <p><strong>(a) $f(x) = |x|$:</strong></p>
+          <p><strong>At $x = 0$:</strong> Non-differentiable point</p>
+          <p>Subdifferential: $\partial f(0) = [-1, 1]$ (any value between -1 and 1 is a subgradient)</p>
+          <p>Geometric interpretation: cone of supporting hyperplanes</p>
+
+          <p><strong>At $x = 2$:</strong> Differentiable point</p>
+          <p>$f'(2) = 1$, so $\partial f(2) = \{1\}$ (singleton)</p>
+
+          <p><strong>(b) $f(x) = \max\{x^2 - 1, 2x + 1\}$:</strong></p>
+          <p><strong>At $x = 0$:</strong></p>
+          <p>Active functions: $0^2 - 1 = -1$ and $2(0) + 1 = 1$</p>
+          <p>Second function is active (larger), so $\partial f(0) = \{2\}$</p>
+
+          <p><strong>At $x = 1$:</strong></p>
+          <p>Values: $1 - 1 = 0$ and $2 + 1 = 3$</p>
+          <p>Second function active, $\partial f(1) = \{2\}$</p>
+
+          <p>Actually, let me find where they're equal: $x^2 - 1 = 2x + 1$ → $x^2 - 2x - 2 = 0$</p>
+          <p>$x = 1 \pm \sqrt{3}$. At $x = 1 + \sqrt{3} \approx 2.73$, both active:</p>
+          <p>$\partial f(2.73) = \text{conv}\{2x, 2\} = [2, 2x] = [2, 5.46]$</p>
+
+          <p><strong>(c) $f(x_1, x_2) = |x_1| + 2|x_2|$:</strong></p>
+          <p><strong>At $(0,0)$:</strong> Both coordinates non-differentiable</p>
+          <p>$\partial f(0,0) = \partial|x_1| \times \partial(2|x_2|) = [-1,1] \times [-2,2]$</p>
+          <p>This is a <strong>square</strong> in $\mathbb{R}^2$</p>
+
+          <p><strong>At $(1,-1)$:</strong> Both coordinates smooth</p>
+          <p>$\partial f(1,-1) = \{(1, -2)\}$ (gradient exists)</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Problem 2: Subgradient Method -->
+    <div class="theorem-box" style="margin: 2rem 0;">
+      <div class="box-title">Problem 2: Subgradient Descent for $\ell_1$ Minimization</div>
+      <p>Minimize $f(x) = |x-3| + 2|x+1|$ using subgradient method with step size $\alpha_k = \frac{1}{k+1}$</p>
+      <p>(a) Find the optimal solution analytically</p>
+      <p>(b) Starting from $x_0 = 0$, perform 3 iterations of subgradient descent</p>
+      <p>(c) Why don't we expect monotonic decrease in function values?</p>
+    </div>
+
+    <div class="collapsible">
+      <div class="collapsible-header">
+        <h4>Full Solution</h4>
+        <span class="collapsible-icon">▼</span>
+      </div>
+      <div class="collapsible-content">
+        <div class="collapsible-inner proof-box">
+          <p><strong>(a) Analytical solution:</strong></p>
+          <p>This is a piecewise linear function. Breakpoints at $x = -1, 3$</p>
+          <p>- For $x < -1$: $f(x)=-(x-3) - 2(x+1)=-3x + 1$, slope=-3</p>
+              <p>- For $-1 \leq x < 3$: $f(x)=-(x-3) + 2(x+1)=x + 5$, slope=1</p>
+                  <p>- For $x \geq 3$: $f(x) = (x-3) + 2(x+1) = 3x - 1$, slope = 3</p>
+
+                  <p>Slope changes from -3 → 1 → 3, so minimum is at $x^* = -1$</p>
+                  <p>$f(-1) = 4 + 0 = 4$</p>
+
+                  <p><strong>(b) Subgradient iterations:</strong></p>
+                  <p><strong>Iteration 1:</strong> $x_0 = 0$ (in region $[-1, 3]$)</p>
+                  <p>Subgradient: $g_0 = 1$ (from derivative of $x + 5$)</p>
+                  <p>$x_1 = 0 - \frac{1}{1} \cdot 1 = -1$ ✓ Found optimum!</p>
+
+                  <p><strong>Iteration 2:</strong> $x_1 = -1$ (at kink)</p>
+                  <p>$\partial f(-1) = [-3, 1]$, choose $g_1 = 1$ (right derivative)</p>
+                  <p>$x_2 = -1 - \frac{1}{2} \cdot 1 = -1.5$</p>
+
+                  <p><strong>Iteration 3:</strong> $x_2 = -1.5$</p>
+                  <p>Subgradient: $g_2 = -3$</p>
+                  <p>$x_3 = -1.5 - \frac{1}{3}(-3) = -1.5 + 1 = -0.5$</p>
+
+                  <p>Oscillating around $x^* = -1$!</p>
+
+                  <p><strong>(c) Why non-monotonic?</strong></p>
+                  <p>Subgradient method does NOT guarantee descent at each step because:</p>
+                  <ul>
+                    <li>Subgradient may not be a descent direction</li>
+                    <li>Step size is fixed, not adapted via line search</li>
+                    <li>Function values may increase temporarily</li>
+                  </ul>
+                  <p>We only guarantee convergence in expectation/best iterate sense!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Problem 3: Projected Gradient -->
+    <div class="theorem-box" style="margin: 2rem 0;">
+      <div class="box-title">Problem 3: Projection onto Simplex</div>
+      <p>The probability simplex is: $\Delta_n = \{x \in \mathbb{R}^n : x \geq 0, \sum x_i = 1\}$</p>
+      <p>(a) Derive the projection formula $\Pi_{\Delta_3}(y)$ for $y = [2, -1, 3]^T$</p>
+      <p>(b) Use projected gradient descent to minimize $f(x) = \frac{1}{2}\|x - [1, 2, 1]^T\|^2$ over $\Delta_3$</p>
+      <p>(c) What is the optimal solution and why?</p>
+    </div>
+
+    <div class="collapsible">
+      <div class="collapsible-header">
+        <h4>Full Solution</h4>
+        <span class="collapsible-icon">▼</span>
+      </div>
+      <div class="collapsible-content">
+        <div class="collapsible-inner proof-box">
+          <p><strong>(a) Projection onto simplex:</strong></p>
+          <p>Need to solve: $\min \frac{1}{2}\|x - y\|^2$ s.t. $x \geq 0, \sum x_i = 1$</p>
+
+          <p>Lagrangian: $L = \frac{1}{2}\|x-y\|^2 + \lambda(\sum x_i - 1) - \sum \mu_i x_i$</p>
+          <p>KKT: $x_i - y_i + \lambda - \mu_i = 0$</p>
+
+          <p>If $x_i > 0$: $x_i = y_i - \lambda$</p>
+          <p>If $x_i = 0$: $y_i - \lambda \leq 0$ (inactive)</p>
+
+          <p><strong>Algorithm:</strong> Sort $y$, find threshold $\lambda$ such that $(y_i - \lambda)_+ $ sums to 1</p>
+
+          <p>For $y = [2, -1, 3]^T$:</p>
+          <p>Sorted: $y_3 = 3, y_1 = 2, y_2 = -1$</p>
+          <p>Try all positive: $3-\lambda + 2-\lambda + 0 = 1$ → $5 - 2\lambda = 1$ → $\lambda = 2$</p>
+          <p>Check: $x = [2-2, 0, 3-2]_+ = [0, 0, 1]^T$ ✓ Sums to 1</p>
+
+          <p><strong>(b) Projected GD:</strong></p>
+          <p>$\nabla f(x) = x - [1,2,1]^T$</p>
+
+          <p>Start $x_0 = [1/3, 1/3, 1/3]^T$ (centroid)</p>
+          <p>$\nabla f(x_0) = [-2/3, -5/3, -2/3]^T$</p>
+          <p>$\tilde{x}_1 = x_0 - \alpha\nabla f = [1/3 + 0.67\alpha, 1/3 + 1.67\alpha, 1/3 + 0.67\alpha]^T$</p>
+          <p>Project back onto simplex...</p>
+
+          <p><strong>(c) Optimal solution:</strong></p>
+          <p>Closest point in simplex to $[1,2,1]^T$ is $x^* = [0, 1, 0]^T$</p>
+          <p>Why? $[1,2,1]$ has $\sum = 4 > 1$, so not in simplex</p>
+          <p>Projection puts all weight on largest component (coordinate 2)</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Problem 4: Quadratic Penalty Method -->
+    <div class="theorem-box" style="margin: 2rem 0;">
+      <div class="box-title">Problem 4: Penalty Method for Equality Constraints</div>
+      <p>Solve $\min (x-2)^2 + (y-3)^2$ subject to $x + y = 4$ using quadratic penalty</p>
+      <p>(a) Write the penalty function $P_\rho(x, y)$ with parameter $\rho$</p>
+      <p>(b) Solve the unconstrained problem for $\rho = 1, 10, 100$</p>
+      <p>(c) Observe convergence to constrained optimum as $\rho \to \infty$</p>
+    </div>
+
+    <div class="collapsible">
+      <div class="collapsible-header">
+        <h4>Full Solution</h4>
+        <span class="collapsible-icon">▼</span>
+      </div>
+      <div class="collapsible-content">
+        <div class="collapsible-inner proof-box">
+          <p><strong>(a) Penalty function:</strong></p>
+          <p>$$P_\rho(x,y) = (x-2)^2 + (y-3)^2 + \frac{\rho}{2}(x+y-4)^2$$</p>
+
+          <p><strong>(b) Unconstrained minimization:</strong></p>
+          <p>$\nabla P_\rho = 0$:</p>
+          <p>$$\begin{cases} 2(x-2) + \rho(x+y-4) = 0 \\ 2(y-3) + \rho(x+y-4) = 0 \end{cases}$$</p>
+
+          <p>Subtract equations: $2(x-2) = 2(y-3)$ → $x = y - 1$</p>
+          <p>Substitute: $2(y-3-2) + \rho(2y-5) = 0$</p>
+          <p>$2y - 10 + 2\rho y - 5\rho = 0$</p>
+          <p>$y = \frac{10 + 5\rho}{2 + 2\rho} = \frac{5(2+\rho)}{2(1+\rho)}$</p>
+
+          <p><strong>For $\rho = 1$:</strong></p>
+          <p>$y = \frac{15}{4} = 3.75$, $x = 2.75$</p>
+          <p>Constraint: $x+y = 6.5 \neq 4$ (violated by 2.5)</p>
+
+          <p><strong>For $\rho = 10$:</strong></p>
+          <p>$y = \frac{60}{22} \approx 2.727$, $x \approx 1.727$</p>
+          <p>Constraint: $x+y \approx 4.454$ (violated by 0.45)</p>
+
+          <p><strong>For $\rho = 100$:</strong></p>
+          <p>$y \approx 2.52$, $x \approx 1.52$</p>
+          <p>Constraint: $x+y \approx 4.04$ (violated by 0.04)</p>
+
+          <p><strong>(c) Limit as $\rho \to \infty$:</strong></p>
+          <p>$y \to \frac{5}{2} = 2.5$, $x \to 1.5$</p>
+          <p><strong>True constrained optimum:</strong> Minimize $(x-2)^2 + (4-x-3)^2 = (x-2)^2 + (1-x)^2$</p>
+          <p>$2(x-2) + 2(1-x)(-1) = 0$ → $x = 1.5$, $y = 2.5$ ✓</p>
+          <p>Penalty solution converges to true solution!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Problem 5: Box Constraints -->
+    <div class="theorem-box" style="margin: 2rem 0;">
+      <div class="box-title">Problem 5: Projected Gradient with Box Constraints</div>
+      <p>Minimize $f(x,y) = x^2 + 2xy + 2y^2 - 6x - 2y$ subject to $0 \leq x,y \leq 2$</p>
+      <p>(a) Find the unconstrained optimum</p>
+      <p>(b) Is it feasible? If not, project it onto the box</p>
+      <p>(c) Verify the projected point satisfies the complementary slackness condition</p>
+    </div>
+
+    <div class="collapsible">
+      <div class="collapsible-header">
+        <h4>Full Solution</h4>
+        <span class="collapsible-icon">▼</span>
+      </div>
+      <div class="collapsible-content">
+        <div class="collapsible-inner proof-box">
+          <p><strong>(a) Unconstrained optimum:</strong></p>
+          <p>$\nabla f = [2x + 2y - 6, 2x + 4y - 2]^T = 0$</p>
+          <p>From first: $x + y = 3$</p>
+          <p>From second: $x + 2y = 1$</p>
+          <p>Solve: $y = -2$, $x = 5$</p>
+          <p><strong>Unconstrained optimum:</strong> $(5, -2)$</p>
+
+          <p><strong>(b) Feasibility check:</strong></p>
+          <p>Box: $[0,2] \times [0,2]$</p>
+          <p>$(5, -2)$ is NOT feasible ($x > 2$, $y < 0$)</p>
+
+              <p><strong>Projection onto box:</strong></p>
+              <p>$$\Pi_{[0,2]}(x) = \begin{cases} 0 & x < 0 \\ x & 0 \leq x \leq 2 \\ 2 & x> 2 \end{cases}$$</p>
+
+              <p>$\Pi(5, -2) = (2, 0)$ (clip both coordinates)</p>
+
+              <p><strong>(c) Complementary slackness:</strong></p>
+              <p>At $(2, 0)$: $\nabla f(2,0) = [2(2) + 0 - 6, 4 + 0 - 2]^T = [-2, 2]^T$</p>
+
+              <p>KKT conditions for $\min f$ subject to $0 \leq x \leq 2, 0 \leq y \leq 2$:</p>
+              <p>$\nabla f + \lambda_1[-1,0]^T + \lambda_2[1,0]^T + \lambda_3[0,-1]^T + \lambda_4[0,1]^T = 0$</p>
+
+              <p>At $(2, 0)$:</p>
+              <p>- $x = 2$ (upper bound active, need $\lambda_2 \geq 0$)</p>
+              <p>- $y = 0$ (lower bound active, need $\lambda_3 \geq 0$)</p>
+
+              <p>$[-2, 2]^T + \lambda_2[1, 0]^T + \lambda_3[0, -1]^T = 0$</p>
+              <p>$\lambda_2 = 2 \geq 0$ ✓, $\lambda_3 = 2 \geq 0$ ✓</p>
+
+              <p><strong>KKT satisfied!</strong> $(2,0)$ is the constrained optimum.</p>
+        </div>
+      </div>
+    </div>
+
+    <div
+      style="margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--border); display: flex; justify-content: space-between;">
+      <a href="pset1.html" class="btn btn-secondary">← Problem Set 1</a>
+      <a href="pset3.html" class="btn btn-primary">Next: Problem Set 3 →</a>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Optimization Theory Crash Course | Problem Set 2</p>
+    </div>
+  </footer>
+
+  <script src="../script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      renderMathInElement(document.body, {
+        delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+        throwOnError: false
+      });
+    });
+  </script>
+</body>
+
+</html>
